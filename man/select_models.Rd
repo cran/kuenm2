@@ -10,7 +10,8 @@ select_models(calibration_results = NULL, candidate_models = NULL, data = NULL,
               remove_concave = FALSE, omission_rate = NULL,
               allow_tolerance = TRUE, tolerance = 0.01,
               significance = 0.05, delta_aic = 2, parallel = FALSE,
-              ncores = NULL, progress_bar = FALSE,verbose = TRUE)
+              ncores = NULL, progress_bar = FALSE, progress_type = "timer",
+              use_lb = FALSE, verbose = TRUE)
 }
 \arguments{
 \item{calibration_results}{an object of class \code{calibration_results} returned
@@ -76,6 +77,13 @@ Default is NULL and uses available cores - 1. This is only applicable if
 \item{progress_bar}{(logical) whether to display a progress bar during
 processing. Default is TRUE.}
 
+\item{progress_type}{(character) type of the progress bar. See
+\code{pbapply::pbtypes()} for available progress bar types depending on operating
+system. Default is "timer".}
+
+\item{use_lb}{(logical) whether to use load balancing when running in
+parallel. Default is FALSE.}
+
 \item{verbose}{(logical) whether to display messages during processing.
 Default is TRUE.}
 }
@@ -106,12 +114,12 @@ Partial ROC is calculated following Peterson et al.
 ## GLM
 data(calib_results_glm, package = "kuenm2")
 
-#Select new best models based on another value of omission rate
+# Select new best models based on another value of omission rate
 new_best_model <- select_models(calibration_results = calib_results_glm,
                                 algorithm = "glm", compute_proc = TRUE,
-                                omission_rate = 10)  # Omission error of 10
+                                omission_rate = 5)  # Omission error of 5
 
 # Compare with best models selected previously
-calib_results_glm$summary$Selected  # Model 86 selected
-new_best_model$summary$Selected  # Models 64, 73 and 86 selected
+calib_results_glm$summary$Selected  # Model 1 selected
+new_best_model$summary$Selected     # Selected model(s) at 5\% omission rate
 }

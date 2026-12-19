@@ -32,26 +32,27 @@ d_maxnet <- prepare_data(algorithm = "maxnet",
                          occ = occ_data,
                          x = "x", y = "y",
                          raster_variables = var,
-                         species = "Myrcia hatschbachii",
+                         species = "Araucaria angustifolia",
                          categorical_variables = "SoilType", 
                          partition_method = "kfolds", 
                          n_partitions = 4,
                          n_background = 1000,
-                         features = c("l", "q", "lq", "lqp"),
-                         r_multiplier = c(0.1, 1, 2))
+                         min_number = 4,
+                         features = "lqp",
+                         r_multiplier = c(0.5, 1, 2))
 
 # Prepare data for glm model
 d_glm <- prepare_data(algorithm = "glm",
                       occ = occ_data,
                       x = "x", y = "y",
                       raster_variables = var,
-                      species = "Myrcia hatschbachii",
+                      species = "Araucaria angustifolia",
                       categorical_variables = "SoilType", 
-                      partition_method = "bootstrap", 
-                      n_partitions = 10, 
-                      train_proportion = 0.7,
-                      n_background = 300,
-                      features = c("l", "q", "p", "lq", "lqp"),
+                      partition_method = "kfolds", 
+                      n_partitions = 4, 
+                      n_background = 500,
+                      min_number = 4,
+                      features = c("lq", "lqp"),
                       r_multiplier = NULL)  # Not necessary with glms
 
 ## ----import calib_results_maxnet, echo=FALSE----------------------------------
@@ -68,13 +69,13 @@ m_maxnet <- kuenm2::calib_results_maxnet
 # #   |=====================================================================| 100%
 # #
 # # Model selection step:
-# # Selecting best among 300 models.
+# # Selecting best among 18 models.
 # # Calculating pROC...
 # #
-# # Filtering 300 models.
+# # Filtering 18 models.
 # # Removing 0 model(s) because they failed to fit.
-# # 135 models were selected with omission rate below 10%.
-# # Selecting 2 final model(s) with delta AIC <2.
+# # 6 models were selected with omission rate within tolerance of 10%.
+# # Selecting 1 final model(s) with delta AIC <2.
 # # Validating pROC of selected models...
 # #   |=====================================================================| 100%
 # # All selected models have significant pROC values.
@@ -96,7 +97,7 @@ print(m_maxnet)
 m_glm <- kuenm2::calib_results_glm
 
 ## ----calibrate glm, eval=FALSE, warning=FALSE---------------------------------
-# #Calibrate maxnet models
+# # Calibrate GLM models
 # m_glm <- calibration(data = d_glm,
 #                      error_considered = c(5, 10),
 #                      omission_rate = 10,
@@ -105,12 +106,12 @@ m_glm <- kuenm2::calib_results_glm
 # # Task 1/1: fitting and evaluating models:
 # #   |=====================================================================| 100%
 # # Model selection step:
-# # Selecting best among 122 models.
+# # Selecting best among 12 models.
 # # Calculating pROC...
 # #
-# # Filtering 122 models.
+# # Filtering 12 models.
 # # Removing 0 model(s) because they failed to fit.
-# # 21 models were selected with omission rate below 10%.
+# # Removing 5 model(s) with concave curves.
 # # Selecting 1 final model(s) with delta AIC <2.
 # # Validating pROC of selected models...
 # #   |=====================================================================| 100%
@@ -141,14 +142,14 @@ m_glm$selected_models[, c("ID", "Formulas", "Is_concave")]
 # #   |=====================================================================| 100%
 # #
 # # Model selection step:
-# # Selecting best among 300 models.
+# # Selecting best among 18 models.
 # # Calculating pROC...
 # #
-# # Filtering 300 models.
+# # Filtering 18 models.
 # # Removing 0 model(s) because they failed to fit.
-# # Removing 39 model(s) with concave curves.
-# # 110 models were selected with omission rate below 10%.
-# # Selecting 2 final model(s) with delta AIC <2.
+# # Removing 0 model(s) with concave curves.
+# # 6 models were selected with omission rate within tolerance of 10%.
+# # Selecting 1 final model(s) with delta AIC <2.
 # # Validating pROC of selected models...
 # #   |=====================================================================| 100%
 # # All selected models have significant pROC values.
@@ -195,12 +196,8 @@ new_summary$selected_models[, c("ID", "Formulas", "R_multiplier",
 # ID of models that were selected
 m_maxnet$selected_models$ID
 
-# Response curves for model 192
-partition_response_curves(calibration_results = m_maxnet, modelID = 192)
-
-## ----extrap_partitions1, eval=TRUE--------------------------------------------
-# Response curves for model 219
-partition_response_curves(calibration_results = m_maxnet, modelID = 219)
+# Response curves for Model 1
+partition_response_curves(calibration_results = m_maxnet, modelID = m_maxnet$selected_models$ID[[1]])
 
 ## ----par_reset----------------------------------------------------------------
 # Reset plotting parameters

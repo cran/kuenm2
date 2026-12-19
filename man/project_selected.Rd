@@ -6,11 +6,13 @@
 \usage{
 project_selected(models, projection_data, out_dir, mask = NULL,
                  consensus_per_model = TRUE, consensus_general = TRUE,
+                 consensus_general_across = "replicates",
                  consensus = c("median", "range", "mean", "stdev"),
                  write_replicates = FALSE, extrapolation_type = "E",
                  var_to_restrict = NULL, type = NULL, overwrite = FALSE,
                  parallel = FALSE, ncores = NULL,
-                 progress_bar = TRUE, verbose = TRUE)
+                 progress_bar = TRUE, progress_type = "timer",
+                 use_lb = FALSE, verbose = TRUE)
 }
 \arguments{
 \item{models}{an object of class \code{fitted_models} returned by the
@@ -32,6 +34,10 @@ replicates when there are more than one replicate per model. Default is TRUE.}
 \item{consensus_general}{(logical) whether to calculate consensus across
 models when there are more than one selected model. Default is TRUE.}
 
+\item{consensus_general_across}{(character) whether to compute the general
+consensus across all replicates (\code{"replicates"}) or across model consensus
+summaries (\code{"models"}). Default is \code{"replicates"}.}
+
 \item{consensus}{(character) consensus measures to calculate. Options
 available are 'median', 'range', 'mean' and 'stdev' (standard deviation).
 Default is c("median", "range", "mean", "stdev").}
@@ -49,9 +55,9 @@ Default is \code{NULL}, clamping and no extrapolation will be done for all varia
 
 \item{type}{(character) the format of prediction values. For \code{maxnet} models,
 valid options are \code{"raw"}, \code{"cumulative"}, \code{"logistic"}, and \code{"cloglog"}. For
-\code{glm} models, valid options are \code{"response"} and \code{"raw"}. If \code{NULL} (default),
-the function uses \code{"cloglog"} for \code{maxnet} models and \code{"response"} for \code{glm}
-models.}
+\code{glm} models, valid options are \code{"cloglog"}, \code{"response"}, \code{"raw"},
+\code{"cumulative"}, and \code{"link"}. If \code{NULL} (default), the function uses
+\code{"cloglog"} for both \code{maxnet} and \code{glm} models.}
 
 \item{overwrite}{(logical) whether to overwrite SpatRaster if they already
 exists. Only applicable if \code{write_files} is set to TRUE. Default is FALSE.}
@@ -65,6 +71,13 @@ Default is NULL and uses available cores - 1. This is only applicable if
 
 \item{progress_bar}{(logical) whether to display a progress bar during
 processing. Default is TRUE.}
+
+\item{progress_type}{(character) type of the progress bar. See
+\code{pbapply::pbtypes()} for available progress bar types depending on operating
+system. Default is "timer".}
+
+\item{use_lb}{(logical) whether to use load balancing when running in
+parallel. Default is FALSE.}
 
 \item{verbose}{(logical) whether to display messages during processing.
 Default is TRUE.}

@@ -70,7 +70,7 @@ nrow(mis_dup)
 
 ## ----remove 00----------------------------------------------------------------
 # remove records with 0 for x and y coordinates
-mis_dup_00 <- remove_corrdinates_00(data = mis_dup, x = "x", y = "y")
+mis_dup_00 <- remove_coordinates_00(data = mis_dup, x = "x", y = "y")
 
 # quick check
 nrow(mis_dup)

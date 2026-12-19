@@ -132,10 +132,7 @@
 #' An object of class `prepared_data` containing all elements necessary to
 #' perform further explorations of data and run a model calibration routine.
 #'
-#' @importFrom enmpa aux_var_comb
-#' @importFrom terra crop prcomp extract as.data.frame nlyr
-#' @importFrom utils combn
-#' @importFrom stats prcomp predict
+#' @importFrom terra as.data.frame
 #'
 #' @export
 #'
@@ -151,7 +148,7 @@
 #' # Prepare data for maxnet model
 #' maxnet_swd_user <- prepare_user_data(algorithm = "maxnet",
 #'                                      user_data = user_data, pr_bg = "pr_bg",
-#'                                      species = "Myrcia hatschbachii",
+#'                                      species = "Araucaria angustifolia",
 #'                                      categorical_variables = "SoilType",
 #'                                      features = c("l", "q", "p", "lq", "lqp"),
 #'                                      r_multiplier = c(0.1, 1, 2, 3, 5))
@@ -160,7 +157,7 @@
 #' # Prepare data for glm model
 #' glm_swd_user <- prepare_user_data(algorithm = "glm",
 #'                                   user_data = user_data, pr_bg = "pr_bg",
-#'                                   species = "Myrcia hatschbachii",
+#'                                   species = "Araucaria angustifolia",
 #'                                   categorical_variables = "SoilType",
 #'                                   features = c("l", "q", "p", "lq", "lqp"))
 #' glm_swd_user
@@ -252,8 +249,11 @@ prepare_user_data <- function(algorithm,
     stop("Length of 'weights' must match the number of occurrences in 'user_data'.")
   }
 
+  features <- unique(features)
   check_features <- unique(unlist(strsplit(features, "")))
   check_features <- setdiff(check_features, c("l", "q", "p", "h", "t"))
+
+  r_multiplier <- unique(r_multiplier)
 
   if (length(check_features) > 0) {
     stop("'features' defined are not valid:\n",
@@ -303,6 +303,9 @@ prepare_user_data <- function(algorithm,
 
 
     pca <- stats::prcomp(user_vars[,vars_in], center = center, scale = scale)
+
+    pca_variables <- pca$x
+
     pca$x <- NULL
     pca$vars_in <- vars_in
     pca$vars_out <- exclude_from_pca
@@ -314,14 +317,9 @@ prepare_user_data <- function(algorithm,
       length(d_exp)
     }
 
-    pca_variables <- stats::predict(pca, user_vars[,vars_in])[, 1:ind_exp]
-    if (ind_exp == 1) {
-      pca_variables <- data.frame("PC1" = pca_variables)
-    }
-
     pca$projection_directory <- NULL #Remove projection directory
     #Update user data
-    user_data <- cbind(user_data[, c("pr_bg", x, y, exclude_from_pca)],
+    user_data <- cbind(user_data[, c("pr_bg", x, y, exclude_from_pca), drop = FALSE],
                        pca_variables)
 
   } else {
@@ -420,7 +418,7 @@ prepare_user_data <- function(algorithm,
                             data_xy = occ_bg_xy,
                             continuous_variables = continuous_variable_names,
                             categorical_variables = categorical_variables,
-                            weights = weights, pca = pca$pca,
+                            weights = weights, pca = pca,
                             algorithm = algorithm)
 
 

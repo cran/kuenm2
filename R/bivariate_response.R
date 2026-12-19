@@ -44,8 +44,8 @@
 #'
 #' @export
 #'
-#' @importFrom stats predict coef
-#' @importFrom graphics filled.contour par title rect axis mtext abline plot.new
+#' @importFrom stats coef
+#' @importFrom graphics par rect axis mtext abline plot.new
 #' @importFrom graphics plot.window par
 #' @importFrom terra minmax
 #' @importFrom grDevices hcl.colors
@@ -58,17 +58,24 @@
 #' # Import example of fitted_models (output of fit_selected())
 #' data(fitted_model_maxnet, package = "kuenm2")
 #'
+#' # Get model ID
+#' model_id <- names(fitted_model_maxnet$Models)[1]
+#'
 #' # Response curve (notice response affected by covariance)
-#' bivariate_response(models = fitted_model_maxnet, modelID = "Model_219",
+#' bivariate_response(models = fitted_model_maxnet, modelID = model_id,
 #'                    variable1 = "bio_1", variable2 = "bio_12")
 #'
 #' # Example with glm
-#' # Import example of fitted_models (output of fit_selected())
-#' data(fitted_model_glm, package = "kuenm2")
+#' data(calib_results_glm, package = "kuenm2")
 #'
+#' # Fit models
+#' fm_glm <- fit_selected(calibration_results = calib_results_glm,
+#'                        n_replicates = 4)
+#' # Get model ID
+#' model_id <- names(fm_glm$Models)[1]
 #' # Response curve
-#' bivariate_response(models = fitted_model_glm, modelID = "Model_85",
-#'                    variable1 = "bio_1", variable2 = "bio_7")
+#' bivariate_response(models = fm_glm, modelID = model_id,
+#'                    variable1 = "bio_1", variable2 = "bio_12")
 
 bivariate_response <- function(models,
                                variable1 ,
@@ -228,7 +235,7 @@ bivariate_response <- function(models,
   predicted <- if (inherits(model, "glmnet")) {
     predict.glmnet_mx(model, m, type = "cloglog")
   } else {
-    predict(model, newdata = m, type = "response")
+    predict_glm_mx(model, newdata = m, type = "cloglog")
   }
 
   # Threshold calculation
@@ -237,7 +244,8 @@ bivariate_response <- function(models,
   p_occ <- if (inherits(model, "glmnet")) {
     predict.glmnet_mx(model, models$calibration_data[pres, -1], type = "cloglog")
   } else {
-    predict(model, newdata = models$calibration_data[pres, -1], type = "response")
+    predict_glm_mx(model, newdata = models$calibration_data[pres, -1],
+                   type = "cloglog")
   }
 
   thres <- calc_thr(occ_suitability = p_occ, thr = models$omission_rate / 100)
@@ -269,7 +277,7 @@ bivariate_response <- function(models,
 
     # Store the original par settings and reset them later
     oldpar <- graphics::par(no.readonly = TRUE)
-    on.exit(graphics::par(oldpar))
+    on.exit(graphics::par(oldpar), add = TRUE)
 
     layout(matrix(1:2, ncol = 2), widths = c(4, 1))  # Adjust widths to allocate space for the legend
     par(mar = c(5, 4, 4, 2) + 0.1)  # Set margins for the main plot

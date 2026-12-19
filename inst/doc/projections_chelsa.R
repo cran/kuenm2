@@ -22,8 +22,7 @@ getwd()
 # var_to_use <- c("BIO_01", "BIO_07", "BIO_12", "BIO_15")
 # 
 # # Define GCMs
-# gcms <- c("CCSM4", "CNRM-CM5", "FGOALS-g2", "IPSL-CM5A-LR", "MIROC-ESM",
-#           "MPI-ESM-P", "MRI-CGCM3")
+# gcms <- c("CCSM4", "MIROC-ESM", "MPI-ESM-P", "MRI-CGCM3")
 # 
 # # Create a grid combining variables and GCMs
 # g <- expand.grid("gcm" = gcms, "var" = var_to_use)
@@ -36,11 +35,11 @@ getwd()
 # # See links
 # head(l)
 # #> [1] "https://os.zhdk.cloud.switch.ch/chelsav1/pmip3/bioclim/CHELSA_PMIP_CCSM4_BIO_01.tif"
-# #> [2] "https://os.zhdk.cloud.switch.ch/chelsav1/pmip3/bioclim/CHELSA_PMIP_CNRM-CM5_BIO_01.tif"
-# #> [3] "https://os.zhdk.cloud.switch.ch/chelsav1/pmip3/bioclim/CHELSA_PMIP_FGOALS-g2_BIO_01.tif"
-# #> [4] "https://os.zhdk.cloud.switch.ch/chelsav1/pmip3/bioclim/CHELSA_PMIP_IPSL-CM5A-LR_BIO_01.tif"
-# #> [5] "https://os.zhdk.cloud.switch.ch/chelsav1/pmip3/bioclim/CHELSA_PMIP_MIROC-ESM_BIO_01.tif"
-# #> [6] "https://os.zhdk.cloud.switch.ch/chelsav1/pmip3/bioclim/CHELSA_PMIP_MPI-ESM-P_BIO_01.tif"
+# #> [2] "https://os.zhdk.cloud.switch.ch/chelsav1/pmip3/bioclim/CHELSA_PMIP_MIROC-ESM_BIO_01.tif"
+# #> [3] "https://os.zhdk.cloud.switch.ch/chelsav1/pmip3/bioclim/CHELSA_PMIP_MPI-ESM-P_BIO_01.tif"
+# #> [4] "https://os.zhdk.cloud.switch.ch/chelsav1/pmip3/bioclim/CHELSA_PMIP_MRI-CGCM3_BIO_01.tif"
+# #> [5] "https://os.zhdk.cloud.switch.ch/chelsav1/pmip3/bioclim/CHELSA_PMIP_CCSM4_BIO_07.tif"
+# #> [6] "https://os.zhdk.cloud.switch.ch/chelsav1/pmip3/bioclim/CHELSA_PMIP_MIROC-ESM_BIO_07.tif"
 # 
 # # Create a directory to save the raw variables
 # raw_past_chelsa <- file.path(tempdir(), "Raw_past")  # Here, in a temporary directory
@@ -59,20 +58,14 @@ getwd()
 # 
 # #Check the files in the Raw_past
 # list.files(raw_past_chelsa)
-# #> [1] "CHELSA_PMIP_CCSM4_BIO_01.tif"        "CHELSA_PMIP_CCSM4_BIO_07.tif"
-# #> [3] "CHELSA_PMIP_CCSM4_BIO_12.tif"        "CHELSA_PMIP_CCSM4_BIO_15.tif"
-# #> [5] "CHELSA_PMIP_CNRM-CM5_BIO_01.tif"     "CHELSA_PMIP_CNRM-CM5_BIO_07.tif"
-# #> [7] "CHELSA_PMIP_CNRM-CM5_BIO_12.tif"     "CHELSA_PMIP_CNRM-CM5_BIO_15.tif"
-# #> [9] "CHELSA_PMIP_FGOALS-g2_BIO_01.tif"    "CHELSA_PMIP_FGOALS-g2_BIO_07.tif"
-# #> [11] "CHELSA_PMIP_FGOALS-g2_BIO_12.tif"    "CHELSA_PMIP_FGOALS-g2_BIO_15.tif"
-# #> [13] "CHELSA_PMIP_IPSL-CM5A-LR_BIO_01.tif" "CHELSA_PMIP_IPSL-CM5A-LR_BIO_07.tif"
-# #> [15] "CHELSA_PMIP_IPSL-CM5A-LR_BIO_12.tif" "CHELSA_PMIP_IPSL-CM5A-LR_BIO_15.tif"
-# #> [17] "CHELSA_PMIP_MIROC-ESM_BIO_01.tif"    "CHELSA_PMIP_MIROC-ESM_BIO_07.tif"
-# #> [19] "CHELSA_PMIP_MIROC-ESM_BIO_12.tif"    "CHELSA_PMIP_MIROC-ESM_BIO_15.tif"
-# #> [21] "CHELSA_PMIP_MPI-ESM-P_BIO_01.tif"    "CHELSA_PMIP_MPI-ESM-P_BIO_07.tif"
-# #> [23] "CHELSA_PMIP_MPI-ESM-P_BIO_12.tif"    "CHELSA_PMIP_MPI-ESM-P_BIO_15.tif"
-# #> [25] "CHELSA_PMIP_MRI-CGCM3_BIO_01.tif"    "CHELSA_PMIP_MRI-CGCM3_BIO_07.tif"
-# #> [27] "CHELSA_PMIP_MRI-CGCM3_BIO_12.tif"    "CHELSA_PMIP_MRI-CGCM3_BIO_15.tif"
+# #>  [1] "CHELSA_PMIP_CCSM4_BIO_01.tif"      "CHELSA_PMIP_CCSM4_BIO_07.tif"
+# #>  [3] "CHELSA_PMIP_CCSM4_BIO_12.tif"      "CHELSA_PMIP_CCSM4_BIO_15.tif"
+# #>  [5] "CHELSA_PMIP_MIROC-ESM_BIO_01.tif"  "CHELSA_PMIP_MIROC-ESM_BIO_07.tif"
+# #>  [7] "CHELSA_PMIP_MIROC-ESM_BIO_12.tif"  "CHELSA_PMIP_MIROC-ESM_BIO_15.tif"
+# #>  [9] "CHELSA_PMIP_MPI-ESM-P_BIO_01.tif"  "CHELSA_PMIP_MPI-ESM-P_BIO_07.tif"
+# #> [11] "CHELSA_PMIP_MPI-ESM-P_BIO_12.tif"  "CHELSA_PMIP_MPI-ESM-P_BIO_15.tif"
+# #> [13] "CHELSA_PMIP_MRI-CGCM3_BIO_01.tif"  "CHELSA_PMIP_MRI-CGCM3_BIO_07.tif"
+# #> [15] "CHELSA_PMIP_MRI-CGCM3_BIO_12.tif"  "CHELSA_PMIP_MRI-CGCM3_BIO_15.tif"
 
 ## ----download CHELSA present, eval=FALSE--------------------------------------
 # # Create directory to save the variables
@@ -149,20 +142,14 @@ getwd()
 # 
 # # Check variables names
 # names(lgm_chelsa)
-# #>  [1] "CHELSA_PMIP_CCSM4_BIO_01"        "CHELSA_PMIP_CCSM4_BIO_07"
-# #>  [3] "CHELSA_PMIP_CCSM4_BIO_12"        "CHELSA_PMIP_CCSM4_BIO_15"
-# #>  [5] "CHELSA_PMIP_CNRM-CM5_BIO_01"     "CHELSA_PMIP_CNRM-CM5_BIO_07"
-# #>  [7] "CHELSA_PMIP_CNRM-CM5_BIO_12"     "CHELSA_PMIP_CNRM-CM5_BIO_15"
-# #>  [9] "CHELSA_PMIP_FGOALS-g2_BIO_01"    "CHELSA_PMIP_FGOALS-g2_BIO_07"
-# #> [11] "CHELSA_PMIP_FGOALS-g2_BIO_12"    "CHELSA_PMIP_FGOALS-g2_BIO_15"
-# #> [13] "CHELSA_PMIP_IPSL-CM5A-LR_BIO_01" "CHELSA_PMIP_IPSL-CM5A-LR_BIO_07"
-# #> [15] "CHELSA_PMIP_IPSL-CM5A-LR_BIO_12" "CHELSA_PMIP_IPSL-CM5A-LR_BIO_15"
-# #> [17] "CHELSA_PMIP_MIROC-ESM_BIO_01"    "CHELSA_PMIP_MIROC-ESM_BIO_07"
-# #> [19] "CHELSA_PMIP_MIROC-ESM_BIO_12"    "CHELSA_PMIP_MIROC-ESM_BIO_15"
-# #> [21] "CHELSA_PMIP_MPI-ESM-P_BIO_01"    "CHELSA_PMIP_MPI-ESM-P_BIO_07"
-# #> [23] "CHELSA_PMIP_MPI-ESM-P_BIO_12"    "CHELSA_PMIP_MPI-ESM-P_BIO_15"
-# #> [25] "CHELSA_PMIP_MRI-CGCM3_BIO_01"    "CHELSA_PMIP_MRI-CGCM3_BIO_07"
-# #> [27] "CHELSA_PMIP_MRI-CGCM3_BIO_12"    "CHELSA_PMIP_MRI-CGCM3_BIO_15"
+# #>  [1] "CHELSA_PMIP_CCSM4_BIO_01"      "CHELSA_PMIP_CCSM4_BIO_07"
+# #>  [3] "CHELSA_PMIP_CCSM4_BIO_12"      "CHELSA_PMIP_CCSM4_BIO_15"
+# #>  [5] "CHELSA_PMIP_MIROC-ESM_BIO_01"  "CHELSA_PMIP_MIROC-ESM_BIO_07"
+# #>  [7] "CHELSA_PMIP_MIROC-ESM_BIO_12"  "CHELSA_PMIP_MIROC-ESM_BIO_15"
+# #>  [9] "CHELSA_PMIP_MPI-ESM-P_BIO_01"  "CHELSA_PMIP_MPI-ESM-P_BIO_07"
+# #> [11] "CHELSA_PMIP_MPI-ESM-P_BIO_12"  "CHELSA_PMIP_MPI-ESM-P_BIO_15"
+# #> [13] "CHELSA_PMIP_MRI-CGCM3_BIO_01"  "CHELSA_PMIP_MRI-CGCM3_BIO_07"
+# #> [15] "CHELSA_PMIP_MRI-CGCM3_BIO_12"  "CHELSA_PMIP_MRI-CGCM3_BIO_15"
 
 ## ----group future by gcm, eval=FALSE------------------------------------------
 # # In each iteration, 'i' is a GCM
@@ -180,15 +167,15 @@ getwd()
 ## ----check units, eval = FALSE------------------------------------------------
 # # Check values of variables in present
 # #> minmax(present_chelsa[[c("bio1", "bio7", "bio12", "bio15")]])
-# #>         bio1     bio7    bio12    bio15
-# #> min 12.87700 10.11300 1211.605 10.32925
-# #> max 24.70025 21.06125 3063.049 70.45125
+# #>         bio1     bio7     bio12    bio15
+# #> min 13.28300  6.29500  504.0120  8.34300
+# #> max 25.90300 22.04900 3036.5840 94.84600
 # 
 # # Check values of variables in LGM (CCSM4)
 # minmax(lgm_by_gcm$CCSM4)
-# #>         bio1     bio7    bio12    bio15
-# #> min 2822.425 173.5125 10710.62  86.9125
-# #> max 2946.758 219.7700 23159.20 659.0025
+# #>         bio1    bio7     bio12   bio15
+# #> min 2826.440 113.400  5847.500  87.880
+# #> max 2968.760 251.470 23133.080 898.850
 
 ## ----convert units, eval=FALSE------------------------------------------------
 # # Fixing units in loop
@@ -202,9 +189,9 @@ getwd()
 # 
 # # Check units
 # minmax(lgm_fixed_units$CCSM4)
-# #>         bio1     bio7    bio12    bio15
-# #> min  9.24250 17.35125 1071.062  8.69125
-# #> max 21.67575 21.97700 2315.920 65.90025
+# #>         bio1     bio7     bio12    bio15
+# #> min  9.64400 11.34000  584.7500  8.78800
+# #> max 23.87600 25.14700 2313.3080 89.88500
 
 ## ----Save lgm, eval=FALSE-----------------------------------------------------
 # # Create directory to save processed lgm variables
@@ -220,7 +207,7 @@ getwd()
 #   filename_i <- paste0("CHELSA_LGM_", i, ".tif")
 # 
 #   # Write Raster
-#   writeRaster(r_i, filename = file.path(dir_lgm, filename_i))
+#   writeRaster(r_i, filename = file.path(dir_lgm, filename_i), overwrite = T)
 # })
 
 ## ----set directory with examples do not show, include=FALSE-------------------
@@ -243,12 +230,9 @@ lgm_list <- list.files(path = dir_lgm, pattern = "LGM", full.names = TRUE)
 # # Past
 # lgm_list  # Paths can be different in distinct computers
 # #> [1] "Local\\Temp\\CHELSA_LGM_CCSM4.tif"
-# #> [2] "Local\\Temp\\CHELSA_LGM_CNRM-CM5.tif"
-# #> [3] "Local\\Temp\\CHELSA_LGM_FGOALS-g2.tif"
-# #> [4] "Local\\Temp\\CHELSA_LGM_IPSL-CM5A-LR.tif"
-# #> [5] "Local\\Temp\\CHELSA_LGM_MIROC-ESM.tif"
-# #> [6] "Local\\Temp\\CHELSA_LGM_MPI-ESM-P.tif"
-# #> [7] "Local\\Temp\\CHELSA_LGM_MRI-CGCM3.tif"
+# #> [2] "Local\\Temp\\CHELSA_LGM_MIROC-ESM.tif"
+# #> [3] "Local\\Temp\\CHELSA_LGM_MPI-ESM-P.tif"
+# #> [4] "Local\\Temp\\CHELSA_LGM_MRI-CGCM3.tif"
 
 ## ----organize files, results='hide'-------------------------------------------
 # Create a directory to save the variables
@@ -261,8 +245,7 @@ organize_for_projection(output_dir = out_dir,
                         present_file = present_list, 
                         past_files = lgm_list, 
                         past_period = "LGM", 
-                        past_gcm = c("CCSM4", "CNRM-CM5", "FGOALS-g2", 
-                                     "IPSL-CM5A-LR", "MIROC-ESM", "MPI-ESM-P",
+                        past_gcm = c("CCSM4", "MIROC-ESM", "MPI-ESM-P",
                                      "MRI-CGCM3"),
                         resample_to_present = TRUE,
                         overwrite = TRUE)
@@ -274,16 +257,10 @@ organize_for_projection(output_dir = out_dir,
 # }
 # 
 # fs::dir_tree(out_dir)
-# #> Local\Temp\Projection_variables
+# #> Projection_variables
 # #> ├── Past
 # #> │   └── LGM
 # #> │       ├── CCSM4
-# #> │       │   └── Variables.tif
-# #> │       ├── CNRM-CM5
-# #> │       │   └── Variables.tif
-# #> │       ├── FGOALS-g2
-# #> │       │   └── Variables.tif
-# #> │       ├── IPSL-CM5A-LR
 # #> │       │   └── Variables.tif
 # #> │       ├── MIROC-ESM
 # #> │       │   └── Variables.tif
@@ -297,7 +274,7 @@ organize_for_projection(output_dir = out_dir,
 ## ----create fitted models with CHELSA, eval=FALSE, include=FALSE--------------
 # d_chelsa <- prepare_data(algorithm = "maxnet", occ = occ_data, x = "x", y = "y",
 #                          raster_variables = present_chelsa,
-#                          species = "Myrcia hatschbachii", partition_method = "kfolds",
+#                          species = "Araucaria angustifolia", partition_method = "kfolds",
 #                          n_partitions = 4,
 #                          n_background = 1000,
 #                          features = c("l", "q", "lq", "lqp"),
@@ -325,9 +302,7 @@ pr <- prepare_projection(models = fitted_model_chelsa,
                          present_dir = in_dir_present,  # Directory with present variables
                          past_dir = in_dir_past, 
                          past_period = "LGM", 
-                         past_gcm = c("CCSM4", "CNRM-CM5", "FGOALS-g2", 
-                                      "IPSL-CM5A-LR", "MIROC-ESM", "MPI-ESM-P",
-                                      "MRI-CGCM3"), 
+                         past_gcm = c("CCSM4", "MIROC-ESM", "MPI-ESM-P", "MRI-CGCM3"), 
                          future_dir = NULL,  # NULL because we won't project to the Future
                          future_period = NULL, 
                          future_pscen = NULL,  
@@ -336,13 +311,13 @@ pr <- prepare_projection(models = fitted_model_chelsa,
 ## ----print pr, eval=FALSE-----------------------------------------------------
 # pr
 # #> projection_data object summary
-# #> ==============================
+# #> =============================
 # #> Variables prepared to project models for Present and Past
 # #> Past projections contain the following periods and GCMs:
 # #>   - Periods: LGM
-# #>   - GCMs: CCSM4 | CNRM-CM5 | FGOALS-g2 | IPSL-CM5A-LR | MIROC-ESM | MPI-ESM-P | MRI-CGCM3
+# #>   - GCMs: CCSM4 | MIROC-ESM | MPI-ESM-P | MRI-CGCM3
 # #> All variables are located in the following root directory:
-# #> Local/Temp/Projection_variables
+# #> Temp/Projection_variables
 
 ## ----project selected---------------------------------------------------------
 # Create a folder to save projection results

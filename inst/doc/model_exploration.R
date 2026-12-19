@@ -53,8 +53,8 @@ fm <- fit_selected(calibration_results = calib_results_maxnet,
 # See names of selected models
 names(fm$Models)
 
-# See models inside Model 192
-names(fm$Models$Model_192)
+# See models inside Model 
+names(fm$Models[[names(fm$Models)]])
 
 ## ----omission error-----------------------------------------------------------
 # Get omission error used to select models and calculate the theshold values
@@ -72,21 +72,20 @@ all_response_curves(fm)
 all_response_curves(fm, show_lines = TRUE)
 
 ## ----all var resps2-----------------------------------------------------------
-# All response curves for model 219
-all_response_curves(fm, modelID = "Model_219")
+# All response curves for model 1
+all_response_curves(fm, modelID = "Model_1")
 
 ## ----all var resps3-----------------------------------------------------------
-# All response curves for model 219 (GAM for variability)
-all_response_curves(fm, modelID = "Model_219", show_variability = TRUE)
+# All response curves for model 1 (GAM for variability)
+all_response_curves(fm, modelID = "Model_1", show_variability = TRUE)
 
-# All response curves for model 219 (each curve is a replicate)
-all_response_curves(fm, modelID = "Model_219", show_variability = TRUE, 
+# All response curves for model 1 (each curve is a replicate)
+all_response_curves(fm, modelID = "Model_1", show_variability = TRUE, 
                     show_lines = TRUE)
 
 ## ----Get variables------------------------------------------------------------
 # Get variables with non-zero coefficients in the models
 fm$Models[[1]]$Full_model$betas  # From the first model selected
-fm$Models[[2]]$Full_model$betas  # From the second model selected
 
 ## ----response curve-----------------------------------------------------------
 par(mfrow = c(2, 2), mar = c(4, 4, 1, 0.5))  # Set grid of plot
@@ -96,15 +95,11 @@ response_curve(models = fm, variable = "bio_12", las = 1)
 response_curve(models = fm, variable = "bio_15", ylab = "", las = 1)
 
 ## ----response ID--------------------------------------------------------------
-par(mfrow = c(2, 2), mar = c(4, 4, 2.5, 0.5))  # Set grid of plot
-response_curve(models = fm, variable = "bio_1", modelID = "Model_192", 
-               main = "Model_192", las = 1)
-response_curve(models = fm, variable = "bio_1", modelID = "Model_219", 
-               main = "Model_219", ylab = "", las = 1)
-response_curve(models = fm, variable = "bio_7", modelID = "Model_192", 
-               main = "Model_192", las = 1)
-response_curve(models = fm, variable = "bio_7", modelID = "Model_219", 
-               main = "Model_219", ylab = "", las = 1)
+par(mfrow = c(1, 2), mar = c(4, 4, 2.5, 0.5))  # Set grid of plot
+response_curve(models = fm, variable = "bio_1", modelID = "Model_1", 
+               main = "Model_1", las = 1)
+response_curve(models = fm, variable = "bio_7", modelID = "Model_1", 
+               main = "Model_1", ylab = "", las = 1)
 
 ## ----extrapolation factor-----------------------------------------------------
 par(mfrow = c(2, 2), mar = c(4, 4, 1, 0.5))  # Set grid of plot
@@ -123,38 +118,37 @@ response_curve(models = fm, variable = "bio_12", extrapolation_factor = 0.1,
 
 ## ----GAM vs lines-------------------------------------------------------------
 par(mfrow = c(1, 2), mar = c(4, 4, 1, 0.5))  # Set grid of plot
-response_curve(models = fm, variable = "bio_1", extrapolation_factor = 0.5, 
+response_curve(models = fm, variable = "bio_1", modelID = "Model_1", 
+               extrapolation_factor = 0.5, show_variability = TRUE,
                las = 1)
-response_curve(models = fm, variable = "bio_1", extrapolation_factor = 0.5, 
+response_curve(models = fm, variable = "bio_1", modelID = "Model_1", 
+               extrapolation_factor = 0.5, show_variability = TRUE,
                show_lines = TRUE, ylab = "", las = 1)
 
 ## ----add points---------------------------------------------------------------
-response_curve(models = fm, variable = "bio_1", show_lines = TRUE,
+response_curve(models = fm, variable = "bio_1", modelID = "Model_1",
+               show_variability = TRUE, show_lines = TRUE,
                add_points = TRUE)
 
 ## ----bivariate----------------------------------------------------------------
 # First, let's check the terms in the models fitted
-## Model 192
-fm$Models$Model_192$Full_model$betas
-
-## Model 219
-fm$Models$Model_219$Full_model$betas
+## Model 1
+fm$Models$Model_1$Full_model$betas
 
 # Example of a bivariate response plot 
 bivariate_response(models = fm, variable1 = "bio_1", variable2 = "bio_15", 
-                   modelID = "Model_192")
+                   modelID = "Model_1")
 
 ## ----bivariate1---------------------------------------------------------------
 par(mfrow = c(1, 2), mar = c(4, 4, 2.5, 0.5))
 
-# Bivariate response model 192 
+# Bivariate response (bio_1 vs. bio_15)
 bivariate_response(models = fm, variable1 = "bio_1", variable2 = "bio_15", 
-                   modelID = "Model_192", add_bar = FALSE, main = "Model 192")
+                   modelID = "Model_1", add_bar = FALSE, main = "Model 1")
 
-# Bivariate response model 219 
-bivariate_response(models = fm, variable1 = "bio_1", variable2 = "bio_15", 
-                   modelID = "Model_219", add_bar = FALSE, main = "Model 219", 
-                   ylab = "")
+# Bivariate response (bio_1 vs. bio_12)
+bivariate_response(models = fm, variable1 = "bio_1", variable2 = "bio_12", 
+                   modelID = "Model_1", add_bar = FALSE, main = "Model 1")
 
 ## ----var importance not echo, echo=FALSE--------------------------------------
 # Calculate variable importance
@@ -164,9 +158,7 @@ imp <- variable_importance(models = fm, progress_bar = FALSE, verbose = FALSE)
 # # Calculate variable importance
 # imp <- variable_importance(models = fm)
 # 
-# # Calculating variable contribution for model 1 of 2
-# #   |======================================================================| 100%
-# # Calculating variable contribution for model 2 of 2
+# # Calculating variable contribution for model 1 of 1
 # #   |======================================================================| 100%
 
 ## ----print importance---------------------------------------------------------
@@ -174,14 +166,6 @@ imp
 
 ## ----plot importance----------------------------------------------------------
 plot_importance(imp)
-
-## ----one model importance-----------------------------------------------------
-# Calculate variable importance for a specific selected Model
-imp_192 <- variable_importance(models = fm, modelID = "Model_192", 
-                               progress_bar = FALSE)
-
-# Plot variable contribution for model 192
-plot_importance(imp_192, main = "Variable importance: Model 192")
 
 ## ----term importance----------------------------------------------------------
 # Calculate variable importance for a specific selected Model
@@ -191,7 +175,7 @@ imp_terms <- variable_importance(models = fm, by_terms = TRUE,
 # Check results
 imp_terms
 
-# Plot variable contribution for model 192
+# Plot variable contribution for Model 1
 par(cex = 0.7, mar = c(3, 4, 2.5, 0.5))  # Set grid of plot
 plot_importance(imp_terms, main = "Importance of variable terms")
 
@@ -220,8 +204,8 @@ fake_data <- data.frame("pr_bg" = c(1, 1, 1),
                         "x" = c(NA, NA, NA),
                         "y" = c(NA, NA, NA),
                         "bio_1" = c(10, 15, 23),
-                        "bio_7" = c(12, 16, 20),
-                        "bio_12" = c(2300, 2000, 1000),
+                        "bio_7" = c(8, 16, 20),
+                        "bio_12" = c(2300, 3000, 1000),
                         "bio_15" = c(30, 40, 50),
                         "SoilType" = c(1, 1, 1))
 
@@ -237,17 +221,17 @@ res_ind$evaluation
 
 ## -----------------------------------------------------------------------------
 # Show the mop results for the last 5 independent records
-res_ind$predictions$continuous[81:85 , c("mop_distance", "inside_range", 
+res_ind$predictions$continuous[228:232 , c("mop_distance", "inside_range", 
                                          "n_var_out", "towards_low", 
                                          "towards_high")]
 
 ## -----------------------------------------------------------------------------
 # Show the continuous predictions for the last 5 independent records
 # Round to two decimal places
-round(res_ind$predictions$continuous[81:85, 1:6], 2)
+round(res_ind$predictions$continuous[228:232, 1:6], 2)
 
 # Show the binary predictions for the last 5 independent records
-res_ind$predictions$binary[81:85, 1:6]
+res_ind$predictions$binary[228:232, 1:6]
 
 ## ----par_reset----------------------------------------------------------------
 # Reset plotting parameters

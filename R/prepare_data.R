@@ -136,9 +136,7 @@
 #' An object of class `prepared_data` containing all elements necessary to
 #' perform further explorations of data and run a model calibration routine.
 #'
-#' @importFrom enmpa aux_var_comb
-#' @importFrom terra crop prcomp extract as.data.frame nlyr ncell ext res
-#' @importFrom utils combn
+#' @importFrom terra as.data.frame
 #'
 #' @export
 #'
@@ -291,9 +289,12 @@ prepare_data <- function(algorithm,
       }
     }
   }
-
+  
+  features <- unique(features)
   check_features <- unique(unlist(strsplit(features, "")))
   check_features <- setdiff(check_features, c("l", "q", "p", "h", "t"))
+
+  r_multiplier <- unique(r_multiplier)
 
   if (length(check_features) > 0) {
     stop("'features' defined are not valid:\n",

@@ -51,6 +51,7 @@ also available.
 Useful links:
 \itemize{
   \item \url{https://marlonecobos.github.io/kuenm2/}
+  \item \url{https://github.com/marlonecobos/kuenm2}
   \item Report bugs at \url{https://github.com/marlonecobos/kuenm2/issues}
 }
 
@@ -60,6 +61,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Weverton C. F. Trindade \email{wevertonf1993@gmail.com} (\href{https://orcid.org/0000-0003-2045-4555}{ORCID})
   \item Luis F. Arias-Giraldo \email{lfarias.giraldo@gmail.com} (\href{https://orcid.org/0000-0003-4861-8064}{ORCID})
   \item Luis Osorio-Olvera \email{luismurao@gmail.com} (\href{https://orcid.org/0000-0003-0701-5398}{ORCID})
   \item A. Townsend Peterson \email{town@ku.edu} (\href{https://orcid.org/0000-0003-0243-2379}{ORCID})

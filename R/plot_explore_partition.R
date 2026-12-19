@@ -75,10 +75,8 @@
 #' based on the number of partitions.
 #' @param ... additional arguments passed to `plot()`.
 #'
-#' @importFrom grDevices colorRampPalette
-#' @importFrom stats setNames quantile
-#' @importFrom terra vect crop plot points
-#' @importFrom graphics layout par plot.new plot rect legend
+#' @importFrom stats setNames
+#' @importFrom graphics layout par plot.new rect
 #'
 #' @return
 #' No return value, called for side effects (plots the partitions in G or E
@@ -260,7 +258,7 @@ Please also provide a filled symbol for 'pch_in_range' (choose from 21, 22, 23, 
 
   # Store the original par settings and reset them later
   oldpar <- graphics::par(no.readonly = TRUE)
-  on.exit(graphics::par(oldpar))
+  on.exit(graphics::par(oldpar), add = TRUE)
 
   # Get spatial data
   d <- explore_partition$Mop_results

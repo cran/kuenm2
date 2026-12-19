@@ -2,9 +2,9 @@
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
-  fig.width = 7,
-  fig.height = 6,
-  dpi=100,
+  fig.width = 6.5, 
+  fig.height = 4.2, 
+  dpi = 80,
   out.width = "95%"
 )
 
@@ -23,7 +23,7 @@ getwd()
 original_par <- par(no.readonly = TRUE)
 
 ## ----create model_projections, warning=FALSE, results='hide'------------------
-# Import calib_results_maxnet
+# Import fitted_model_maxnet
 data("fitted_model_maxnet", package = "kuenm2")
 
 # Import path to raster files with future variables provided as example
@@ -33,7 +33,7 @@ in_dir <- system.file("extdata", package = "kuenm2")
 # Import raster layers (same used to calibrate and fit final models)
 var <- rast(system.file("extdata", "Current_variables.tif", package = "kuenm2"))
 
-# Get soilType
+# Get SoilType
 soiltype <- var$SoilType
 
 # Organize and structure WorldClim files
@@ -60,7 +60,7 @@ terra::writeRaster(var, file.path(out_dir_current, "Variables.tif"),
 pr <- prepare_projection(models = fitted_model_maxnet,
                          present_dir = out_dir_current,  # Directory with present-day variables
                          future_dir = out_dir_future,  # Directory with future variables
-                         future_period = c("2041-2060", "2081-2100"),
+                         future_period = "2081-2100",
                          future_pscen = c("ssp126", "ssp585"),
                          future_gcm = c("ACCESS-CM2", "MIROC6"))
 
@@ -86,11 +86,11 @@ v <- projection_variability(model_projections = p, write_files = TRUE,
 
 ## ----plot variability present, fig.width = 7, fig.height = 4------------------
 # Variability for the present
-terra::plot(v$Present, range = c(0, 0.15))
+terra::plot(v$Present, range = c(0, 0.02))
 
 ## ----plot variability future--------------------------------------------------
 # Variability for Future_2081-2100_ssp585 
-terra::plot(v$`Future_2081-2100_ssp585`, range = c(0, 0.1))
+terra::plot(v$`Future_2081-2100_ssp585`, range = c(0, 0.12))
 
 ## ----root_directory, eval = FALSE---------------------------------------------
 # # See the folder where the results were saved
@@ -99,13 +99,13 @@ terra::plot(v$`Future_2081-2100_ssp585`, range = c(0, 0.1))
 
 ## ----import variability_projections-------------------------------------------
 # Importing results
-v_2041_2060_ssp126 <- import_results(projection = v, 
-                                     present = FALSE,  # Do not import results from the present time
-                                     future_period = "2041-2060", 
-                                     future_pscen = "ssp126")
+v_2100_ssp126 <- import_results(projection = v, 
+                                present = FALSE,  # Do not import results from the present time
+                                future_period = "2081-2100", 
+                                future_pscen = "ssp126")
 
 # Plot
-terra::plot(v_2041_2060_ssp126, range = c(0, 0.1))
+terra::plot(v_2100_ssp126, range = c(0, 0.2))
 
 ## ----save raster variability, eval = FALSE------------------------------------
 # writeRaster(v$`Future_2081-2100_ssp585`,
@@ -118,7 +118,7 @@ v <- readRDS(file.path(out_dir, "variance/variability_projections.rds"))
 max(fitted_model_maxnet$calibration_data$bio_1)
 
 ## ----Highlight non-analogous--------------------------------------------------
-# Import variables from the 2081-2100 period (SSP585, GCM MIROC6)
+# Import variables from the 2081-2100 period (SSP585, GCM ACCESS-CM2)
 future_ACCESS_CM2 <- rast(file.path(out_dir_future,
                                 "2081-2100/ssp585/ACCESS-CM2/Variables.tif"))
 
@@ -127,7 +127,7 @@ terra::minmax(future_ACCESS_CM2$bio_1)
 
 # Plot
 terra::plot(future_ACCESS_CM2$bio_1, 
-            breaks = c(-Inf, 22.7, Inf))  # Highlight regions with values above 22.7ºC
+            breaks = c(-Inf, 25.5, Inf))  # Highlight regions with values above 25.5ºC
 
 ## ----perform mop--------------------------------------------------------------
 # Create a folder to save MOP results
@@ -164,7 +164,7 @@ terra::plot(mop_ssp585_2100$simple)
 # Non-analogous conditions towards high values in the ACCESS-CM2 scenario
 terra::plot(mop_ssp585_2100$towards_high_end$`Future_2081-2100_ssp585_ACCESS-CM2`)
 
-# Non-analogous conditions towards low values in the MIROC6 scenario
+# Non-analogous conditions towards low values in the ACCESS-CM2 scenario
 terra::plot(mop_ssp585_2100$towards_low_end$`Future_2081-2100_ssp585_ACCESS-CM2`,
      main = names(mop_ssp585_2100$towards_low_end$`Future_2081-2100_ssp585_ACCESS-CM2`))
 
@@ -214,21 +214,14 @@ terra::plot(mop_ssp585_2100$towards_high_combined$`Future_2081-2100_ssp585_ACCES
 
 ## ----response curves towards high, fig.height=3.8-----------------------------
 # Plotting response curves to check extrapolation towards the high end of variables
-par(mfrow = c(1,3))  # Set plot grid
+par(mfrow = c(1,4))  # Set plot grid
 response_curve(models = fitted_model_maxnet, variable = "bio_1", 
+               new_data = future_ACCESS_CM2)
+response_curve(models = fitted_model_maxnet, variable = "bio_7", 
                new_data = future_ACCESS_CM2)
 response_curve(models = fitted_model_maxnet, variable = "bio_12", 
                new_data = future_ACCESS_CM2)
 response_curve(models = fitted_model_maxnet, variable = "bio_15", 
-               new_data = future_ACCESS_CM2)
-
-## ----plot towards low values, fig.width = 7, fig.height = 4-------------------
-# Non-analogous conditions towards low values in the ACCESS-CM2 scenario
-par(mfrow = c(1, 2))  # Set grid
-terra::plot(mop_ssp585_2100$towards_low_combined$`Future_2081-2100_ssp585_ACCESS-CM2`)
-
-## It's bio 7. Plot response curve:
-response_curve(models = fitted_model_maxnet, variable = "bio_7", 
                new_data = future_ACCESS_CM2)
 
 ## ----par_reset----------------------------------------------------------------

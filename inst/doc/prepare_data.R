@@ -2,9 +2,9 @@
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
-  fig.width = 7,
-  fig.height = 6,
-  dpi=100,
+  fig.width = 6.5, 
+  fig.height = 4.2, 
+  dpi = 85,
   out.width = "95%"
 )
 
@@ -49,7 +49,7 @@ d <- prepare_data(algorithm = "maxnet",
                   occ = occ_data,
                   x = "x", y = "y",
                   raster_variables = var,
-                  species = "Myrcia hatschbachii",
+                  species = "Araucaria angustifolia",
                   categorical_variables = "SoilType", 
                   partition_method = "kfolds", 
                   n_partitions = 4,
@@ -76,7 +76,7 @@ d_glm <- prepare_data(algorithm = "glm",
                       occ = occ_data,
                       x = "x", y = "y",
                       raster_variables = var,
-                      species = "Myrcia hatschbachii",
+                      species = "Araucaria angustifolia",
                       categorical_variables = "SoilType", 
                       partition_method = "subsample", 
                       n_partitions = 10, 
@@ -98,7 +98,7 @@ head(user_data)
 data_user <- prepare_user_data(algorithm = "maxnet",
                                user_data = user_data,  # user-prepared data.frame
                                pr_bg = "pr_bg",
-                               species = "Myrcia hatschbachii",
+                               species = "Araucaria angustifolia",
                                categorical_variables = "SoilType",
                                partition_method = "bootstrap",
                                features = c("l", "q", "p", "lq", "lqp"),
@@ -170,7 +170,7 @@ d_custom_formula <- prepare_data(algorithm = "maxnet",
                                  occ = occ_data,
                                  x = "x", y = "y",
                                  raster_variables = var,
-                                 species = "Myrcia hatschbachii",
+                                 species = "Araucaria angustifolia",
                                  categorical_variables = "SoilType",
                                  partition_method = "kfolds",
                                  n_partitions = 4,
@@ -194,7 +194,7 @@ d_bias_direct <- prepare_data(algorithm = "maxnet",
                               occ = occ_data,
                               x = "x", y = "y",
                               raster_variables = var,
-                              species = "Myrcia hatschbachii",
+                              species = "Araucaria angustifolia",
                               categorical_variables = "SoilType",
                               n_background = 1000, 
                               partition_method = "kfolds",
@@ -207,7 +207,7 @@ d_bias_inverse <- prepare_data(algorithm = "maxnet",
                                occ = occ_data,
                                x = "x", y = "y",
                                raster_variables = var,
-                               species = "Myrcia hatschbachii",
+                               species = "Araucaria angustifolia",
                                categorical_variables = "SoilType",
                                n_background = 1000,
                                partition_method = "kfolds",
@@ -247,7 +247,7 @@ d_pca <- prepare_data(algorithm = "maxnet",
                       x = "x", y = "y",
                       raster_variables = var, 
                       do_pca = TRUE, center = TRUE, scale = TRUE,  # PCA parameters
-                      species = "Myrcia hatschbachii",
+                      species = "Araucaria angustifolia",
                       categorical_variables = "SoilType",
                       n_background = 1000,
                       partition_method = "kfolds",
@@ -284,7 +284,7 @@ d_pca_extern <- prepare_data(algorithm = "maxnet",
                              x = "x", y = "y",
                              raster_variables = pca_var$env,  # Output of perform_pca()
                              do_pca = FALSE,  # Set to FALSE because variables are PCs
-                             species = "Myrcia hatschbachii",
+                             species = "Araucaria angustifolia",
                              categorical_variables = "SoilType", 
                              n_background = 1000, 
                              partition_method = "kfolds",
@@ -310,6 +310,7 @@ calib_bg <- d$data_xy[d$calibration_data$pr_bg == 0, ]  # Background
 # if(!require("ENMeval")){
 #   install.packages("ENMeval")
 # }
+# library("ENMeval")
 # 
 # # Extract calibration data from the prepared_data object and
 # # separate presence and background records
@@ -322,17 +323,17 @@ calib_bg <- d$data_xy[d$calibration_data$pr_bg == 0, ]  # Background
 # # Inspect the structure of the output
 # str(enmeval_block)
 # #> List of 2
-# #>  $ occs.grp: num [1:51] 1 1 2 2 1 4 2 2 4 2 ...
-# #>  $ bg.grp  : num [1:957] 2 4 4 1 3 3 3 1 1 3 ...
+# #>  $ occs.grp: num [1:394] 4 1 3 2 3 2 4 1 2 3 ...
+# #>  $ bg.grp  : num [1:955] 3 3 4 3 3 3 3 4 4 1 ...
 
 ## ----index part kuenm2--------------------------------------------------------
 str(d$part_data)
 
 ## ----transform enmeval_block--------------------------------------------------
 # Replace the existing partitions
-d_spatial_block <- replace_partition(data = sp_swd,
-                                     new_block = enmeval_block,
-                                     block_source = "ENMeval",
+d_spatial_block <- replace_partition(data = d,
+                                     new_partition = enmeval_block,
+                                     partition_source = "ENMeval",
                                      enmeval_occs = calib_occ,
                                      enmeval_bg = calib_bg)
 # Print the updated prepared_data object
@@ -374,6 +375,7 @@ data(flexsdm_block, package = "kuenm2")
 # 
 #   remotes::install_github("sjevelazco/flexsdm")  # needs compilation tools to work
 # }
+# library(flexsdm)
 # 
 # # Combine calibration data with spatial coordinates
 # calib_data <- cbind(d$data_xy, d$calibration_data)
@@ -396,17 +398,17 @@ data(flexsdm_block, package = "kuenm2")
 # 
 # # See the structure of the object
 # str(flexsdm_block$part)
-# #> Classes ‘tbl_df’, ‘tbl’ and 'data.frame':	1008 obs. of  4 variables:
-# #>  $ x    : num  -51.3 -50.6 -49.3 -49.8 -50.2 ...
-# #>  $ y    : num  -29 -27.6 -27.8 -26.9 -28.2 ...
+# #> Classes ‘tbl_df’, ‘tbl’ and 'data.frame':	1349 obs. of  4 variables:
+# #>  $ x    : num  -46.7 -51.6 -49.6 -50.3 -50.8 ...
+# #>  $ y    : num  -22.6 -27.8 -25.5 -27.8 -24.7 ...
 # #>  $ pr_ab: num  1 1 1 1 1 1 1 1 1 1 ...
-# #>  $ .part: int  3 1 3 2 3 3 1 4 4 3 ...
+# #>  $ .part: int  3 4 3 1 2 4 3 4 1 2 ...
 
 ## ----transform flexsdm_block--------------------------------------------------
 # Update the partition
-d_block_flexsdm <- replace_partition(data = sp_swd,
-                                     new_block = flexsdm_block,
-                                     block_source = "flexsdm")
+d_block_flexsdm <- replace_partition(data = d,
+                                     new_partition = flexsdm_block,
+                                     partition_source = "flexsdm")
 
 # Display the updated prepared_data object
 print(d_block_flexsdm)

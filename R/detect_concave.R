@@ -65,8 +65,8 @@
 #'  - real_x_min and real_x_max (numeric) the actual range of the data,
 #'    excluding the extrapolation factor.
 #'
-#' @importFrom stats predict coef
-#' @importFrom graphics abline points text mtext par
+#' @importFrom stats coef
+#' @importFrom graphics abline text mtext par
 #'
 #' @export
 #'
@@ -113,7 +113,7 @@ detect_concave <- function(model,
 
   #Get coefficients
   if (model_type == "glmnet_mx") {
-    coefs <- coef(model)[, 200]
+    coefs <- model$betas
   } else {
     coefs <- coef(model)
   }
@@ -212,7 +212,7 @@ detect_concave <- function(model,
 
     # Store the original par settings and reset them later
     oldpar <- graphics::par(no.readonly = TRUE)
-    on.exit(graphics::par(oldpar))
+    on.exit(graphics::par(oldpar), add = TRUE)
 
     #Set grid of the plot
     if (!is.null(mfrow)) {
@@ -238,7 +238,7 @@ detect_concave <- function(model,
       x_max <- var_info[[i]][["x_max"]]
       beta2 <- var_info[[i]][["b2"]]
       vertex_v <- var_info[[i]][["vertex"]]
-      beta0 <- coefs[[1]]
+      #beta0 <- coefs[[1]]
       real_xmin <- var_info[[i]][["real_x_min"]]
       real_xmax <- var_info[[i]][["real_x_max"]]
 
@@ -258,8 +258,8 @@ plot_curve_direction <- function(model, x_values, y_values, variable, x_min, x_m
                                  legend, model_type) {
 
   # Plot curve
-  plot(x_values, y_values, type = "l", col = "blue",
-       xlab = variable, ylab = "Suitability", main = variable)
+  graphics::plot(x_values, y_values, type = "l", col = "blue",
+                 xlab = variable, ylab = "Suitability", main = variable)
 
   # Add vertex to the graph
   #Get variables means
@@ -269,9 +269,9 @@ plot_curve_direction <- function(model, x_values, y_values, variable, x_min, x_m
   if (model_type == "glmnet_mx") {
     p_vertex <- predict.glmnet_mx(model, newdata = means_v, type = "cloglog")
   } else {
-    p_vertex <- predict.glm(model, newdata = means_v, type = "response")
+    p_vertex <- predict_glm_mx(model, newdata = means_v, type = "cloglog")
   }
-  points(vertex_v, p_vertex, col = "black", pch = 19)
+  graphics::points(vertex_v, p_vertex, col = "black", pch = 19)
   text(vertex_v, p_vertex, "vertex", col = "black", pos = 4)  # Add the text "vertex"
   }
 

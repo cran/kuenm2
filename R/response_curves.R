@@ -82,12 +82,11 @@
 #' @seealso
 #' [bivariate_response()], [partition_response_curves()]
 #'
-#' @importFrom stats predict coef approx binomial complete.cases formula
-#' @importFrom stats model.matrix predict.glm sd
-#' @importFrom graphics abline polygon arrows image layout lines points par
+#' @importFrom stats coef binomial complete.cases formula
+#' @importFrom stats model.matrix sd
+#' @importFrom graphics abline polygon arrows image layout lines par
 #' @importFrom grDevices adjustcolor
 #' @importFrom terra minmax
-#' @importFrom mgcv gam
 #'
 #' @examples
 #' # Example with maxnet
@@ -101,10 +100,12 @@
 #' response_curve(models = fitted_model_maxnet, variable = "bio_1",
 #'                show_lines = TRUE)
 #'
+#' # Get model id
+#' model_id <- names(fitted_model_maxnet$Models)[1]
 #' response_curve(models = fitted_model_maxnet, variable = "bio_1",
-#'                modelID = "Model_192", show_variability = TRUE)
+#'                modelID = model_id, show_variability = TRUE)
 #' response_curve(models = fitted_model_maxnet, variable = "bio_1",
-#'                modelID = "Model_192", show_variability = TRUE,
+#'                modelID = model_id, show_variability = TRUE,
 #'                show_lines = TRUE)
 #'
 
@@ -246,10 +247,11 @@ response_curve <- function(models,
 #' all_response_curves(fitted_model_maxnet, show_lines = TRUE)
 #' all_response_curves(fitted_model_maxnet, show_lines = TRUE,
 #'                     add_points = TRUE)
-#'
-#' all_response_curves(fitted_model_maxnet, modelID = "Model_192",
+#' # Get model id
+#' model_id <- names(fitted_model_maxnet$Models)[1]
+#' all_response_curves(fitted_model_maxnet, modelID = model_id,
 #'                     show_variability = TRUE, show_lines = TRUE)
-#' all_response_curves(fitted_model_maxnet, modelID = "Model_192",
+#' all_response_curves(fitted_model_maxnet, modelID = model_id,
 #'                     show_variability = TRUE, show_lines = TRUE,
 #'                     add_points = TRUE)
 
@@ -284,7 +286,7 @@ all_response_curves <- function(models,
 
   # Store the original par settings and reset them later
   oldpar <- graphics::par(no.readonly = TRUE)
-  on.exit(graphics::par(oldpar))
+  on.exit(graphics::par(oldpar), add = TRUE)
 
   # patterns to remove from predictors
   pattern <- "I\\(|\\^2\\)|categorical\\(|\\)|thresholds\\(|hinge\\("
@@ -475,13 +477,14 @@ response_curve_consmx <- function(model_list, variable, data,
       }
 
       # plot using do.call()
-      do.call(plot, plotcurve_args)
+      do.call(graphics::plot, plotcurve_args)
 
       abline(v = limits, # It adds the calibration limits
              col = c("black", "black"), lty = c(2, 2), lwd = c(1, 1))
 
       if (add_points) { # Add points to the plot
-        points(data[, c(variable, "pr_bg")], bg = p_col, pch = 21, cex = 0.6)
+        graphics::points(data[, c(variable, "pr_bg")], bg = p_col,
+                         pch = 21, cex = 0.6)
       }
     }
 
@@ -581,7 +584,7 @@ response_curve_consmx <- function(model_list, variable, data,
 
       if (show_lines) {
         # plot using do.call()
-        do.call(plot, plotcurve_args)
+        do.call(graphics::plot, plotcurve_args)
 
         # adding lines
         col <- adjustcolor(col, alpha.f = 0.5)
@@ -596,7 +599,8 @@ response_curve_consmx <- function(model_list, variable, data,
 
         # Generate predicted values and standard error.
         x_seq <- seq(min(x), max(x), length.out = 100)
-        pred <- predict(fitting, newdata = data.frame(x = x_seq), se = T)
+        pred <- stats::predict(fitting, newdata = data.frame(x = x_seq),
+                               se = T)
 
         # Extract predicted values, confidence intervals (95%), and standard errors
         y_pred <- pred$fit
@@ -604,7 +608,7 @@ response_curve_consmx <- function(model_list, variable, data,
         upper_ci <- y_pred + 1.96 * pred$se.fit
 
         # plot using do.call()
-        do.call(plot, plotcurve_args)
+        do.call(graphics::plot, plotcurve_args)
 
         # Create shading interval using polygon
         x_polygon <- c(x_seq, rev(x_seq))
@@ -620,7 +624,8 @@ response_curve_consmx <- function(model_list, variable, data,
              lwd = c(1, 1))
 
       if (add_points) { # Add points to the plot
-        points(data[, c(variable, "pr_bg")], bg = p_col, pch = 21, cex = 0.6)
+        graphics::points(data[, c(variable, "pr_bg")], bg = p_col,
+                         pch = 21, cex = 0.6)
       }
     }
   }
@@ -733,7 +738,7 @@ response <- function(model, data, variable, type = "cloglog", n = 100,
   m$predicted <- if (inherits(model, "glmnet")) {
     predict.glmnet_mx(model, m, type = type)
   } else if (inherits(model, "glm")) {
-    predict.glm(model, newdata = m, type = "response")
+    predict_glm_mx(model, newdata = m, type = type)
   }
 
   return(m[, c(variable, "predicted")])

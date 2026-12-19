@@ -10,11 +10,13 @@
 #' @usage
 #' project_selected(models, projection_data, out_dir, mask = NULL,
 #'                  consensus_per_model = TRUE, consensus_general = TRUE,
+#'                  consensus_general_across = "replicates",
 #'                  consensus = c("median", "range", "mean", "stdev"),
 #'                  write_replicates = FALSE, extrapolation_type = "E",
 #'                  var_to_restrict = NULL, type = NULL, overwrite = FALSE,
 #'                  parallel = FALSE, ncores = NULL,
-#'                  progress_bar = TRUE, verbose = TRUE)
+#'                  progress_bar = TRUE, progress_type = "timer",
+#'                  use_lb = FALSE, verbose = TRUE)
 #'
 #' @param models an object of class `fitted_models` returned by the
 #' [fit_selected()] function.
@@ -29,6 +31,9 @@
 #' replicates when there are more than one replicate per model. Default is TRUE.
 #' @param consensus_general (logical) whether to calculate consensus across
 #' models when there are more than one selected model. Default is TRUE.
+#' @param consensus_general_across (character) whether to compute the general
+#' consensus across all replicates (`"replicates"`) or across model consensus
+#' summaries (`"models"`). Default is `"replicates"`.
 #' @param consensus (character) consensus measures to calculate. Options
 #' available are 'median', 'range', 'mean' and 'stdev' (standard deviation).
 #' Default is c("median", "range", "mean", "stdev").
@@ -42,9 +47,9 @@
 #' Default is `NULL`, clamping and no extrapolation will be done for all variables.
 #' @param type (character) the format of prediction values. For `maxnet` models,
 #' valid options are `"raw"`, `"cumulative"`, `"logistic"`, and `"cloglog"`. For
-#' `glm` models, valid options are `"response"` and `"raw"`. If `NULL` (default),
-#' the function uses `"cloglog"` for `maxnet` models and `"response"` for `glm`
-#' models.
+#' `glm` models, valid options are `"cloglog"`, `"response"`, `"raw"`,
+#' `"cumulative"`, and `"link"`. If `NULL` (default), the function uses
+#' `"cloglog"` for both `maxnet` and `glm` models.
 #' @param overwrite (logical) whether to overwrite SpatRaster if they already
 #' exists. Only applicable if `write_files` is set to TRUE. Default is FALSE.
 #' @param parallel (logical) whether to fit the candidate models in parallel.
@@ -54,15 +59,15 @@
 #' `parallel = TRUE`.
 #' @param progress_bar (logical) whether to display a progress bar during
 #' processing. Default is TRUE.
+#' @param progress_type (character) type of the progress bar. See
+#' `pbapply::pbtypes()` for available progress bar types depending on operating
+#' system. Default is "timer".
+#' @param use_lb (logical) whether to use load balancing when running in
+#' parallel. Default is FALSE.
 #' @param verbose (logical) whether to display messages during processing.
 #' Default is TRUE.
 #'
 #' @export
-#'
-#' @importFrom parallel makeCluster stopCluster
-#' @importFrom doSNOW registerDoSNOW
-#' @importFrom utils setTxtProgressBar txtProgressBar
-#' @importFrom terra crop wrap unwrap
 #'
 #' @return
 #' A `model_projections` object that provides the paths to the raster
@@ -127,6 +132,7 @@ project_selected <- function(models,
                              mask = NULL,
                              consensus_per_model = TRUE,
                              consensus_general = TRUE,
+                             consensus_general_across = "replicates",
                              consensus = c("median", "range", "mean", "stdev"),
                              write_replicates = FALSE,
                              extrapolation_type = "E",
@@ -136,6 +142,8 @@ project_selected <- function(models,
                              parallel = FALSE,
                              ncores = NULL,
                              progress_bar = TRUE,
+                             progress_type = "timer",
+                             use_lb = FALSE,
                              verbose = TRUE) {
   #Check data
   if (missing(models)) {
@@ -163,6 +171,16 @@ project_selected <- function(models,
     stop("Argument 'mask' must be a 'SpatVector', 'SpatExtent' or 'SpatRaster'.")
   }
 
+  if (length(consensus_general_across) > 1L) {
+    consensus_general_across <- consensus_general_across[1L]
+  }
+  if (!consensus_general_across %in% c("replicates", "models")) {
+    stop(
+      "Invalid 'consensus_general_across' provided.\n",
+      "Available options are: 'replicates' or 'models'."
+    )
+  }
+
   if (!inherits(consensus, "character")) {
     stop("Argument 'consensus' must be a 'character'.")
   }
@@ -180,11 +198,9 @@ project_selected <- function(models,
     stop("Argument 'var_to_restrict' must be NULL or 'character'.")
   }
 
-  if(is.null(type)){
-    if(models$algorithm == "maxnet") {
+  if (is.null(type)) {
+    if (models$algorithm %in% c("maxnet", "glm")) {
       type <- "cloglog"
-    } else if (models$algorithm == "glm") {
-      type <- "response"
     }
   }
 
@@ -198,25 +214,44 @@ project_selected <- function(models,
            "\nAvailable options for maxnet models are: 'raw', 'cumulative',
            'logistic', or 'cloglog'.")
     }
-    if(type == "raw")
-      type <-  "exponential"
   }
 
-  if(models$algorithm == "glm"){
-    if (!any(c("response", "cloglog") %in% type)) {
-      stop("Invalid 'type' provided.",
-           "\nAvailable options for glm models are 'response' or 'cloglog'.")
+  if (models$algorithm == "glm") {
+    valid_glm_types <- c("cloglog", "response", "raw", "cumulative", "link")
+    if (!any(valid_glm_types %in% type)) {
+      stop(
+        "Invalid 'type' provided.\n",
+        "Available options for glm models are: 'cloglog', 'response', ",
+        "'raw', 'cumulative', or 'link'."
+      )
     }
-    if(type == "cloglog")
-      type <- "link"
   }
 
-  #Save parameters in a list to send to foreach nodes#
-  par_list <- list(models = models,
+  # Determine exact variables needed from scenario rasters
+  if (!is.null(models$pca)) {
+    vars_needed <- unique(c(models$pca$vars_in, models$pca$vars_out))
+  } else {
+    first_mod <- models[["Models"]][[1]][[1]]
+    var_names <- if (!is.null(first_mod$samplemeans)) {
+      names(first_mod$samplemeans)
+    } else {
+      c(names(first_mod$varmin), models$categorical_variables)
+    }
+    vars_needed <- setdiff(unique(var_names), c("pr_bg", "fold"))
+  }
+
+  # Create lightweight copy of models for workers (drops heavy calibration_data)
+  models_light <- models
+  models_light$calibration_data <- NULL
+
+  # Save parameters in a list to send to nodes
+  par_list <- list(models = models_light,
+                   vars_needed = vars_needed,
                    mask = mask,
                    projection_data = projection_data,
                    consensus_per_model = consensus_per_model,
                    consensus_general = consensus_general,
+                   consensus_general_across = consensus_general_across,
                    consensus = consensus,
                    write_replicates = write_replicates,
                    extrapolation_type = extrapolation_type,
@@ -224,87 +259,65 @@ project_selected <- function(models,
                    type = type,
                    overwrite = overwrite)
 
-  ####PREPARE DATAFRAME TO PREDICT####
-  #Extract variables from best models
-  vars <- names(models[["Models"]][[1]][[1]]$samplemeans)
-  vars <- setdiff(vars, c("pr_bg", "fold"))
-
-  if (!file.exists(out_dir)) {
-    dir.create(out_dir, showWarnings = FALSE)  # We should show these warnings
+  if (!dir.exists(out_dir)) {
+    dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   }
-  #Normalize path
   out_dir <- normalizePath(out_dir)
 
-  #Check scenarios for predicting
+  # Check scenarios for predicting
   res_path <- check_pred_scenarios(projection_data = projection_data,
                                    out_dir = out_dir)
   raster_pattern <- projection_data$raster_pattern
 
-
-  ####Configure parallelization####
+  # Configure parallelization
   n_models <- nrow(res_path)
-  if (n_models == 1 & isTRUE(parallel)) {
+  if (n_models == 1L && parallel) {
     parallel <- FALSE
   }
 
-  #Show progress bar?
-  if (progress_bar) {
-    pb <- utils::txtProgressBar(0, n_models, style = 3)
-    progress <- function(n) utils::setTxtProgressBar(pb, n)
-  }
-
-
-  ###################################
-
-  #If parallel and mask, wrap variables
-  if (!is.null(mask) & parallel) {
+  # If parallel and mask is SpatVector or SpatRaster, wrap it
+  if (!is.null(mask) && parallel && inherits(mask, c("SpatVector", "SpatRaster"))) {
     par_list$mask <- terra::wrap(par_list$mask)
   }
 
-  #Run predictions
+  # Store and set progress bar options safely for CRAN
+  old_pbopt <- pbapply::pboptions(
+    type = if (progress_bar) progress_type else "none",
+    use_lb = use_lb
+  )
+  on.exit(pbapply::pboptions(old_pbopt), add = TRUE)
+
   if (parallel) {
     if (is.null(ncores)) {
-      ncores <- max(1, parallel::detectCores() - 1)
+      ncores <- max(1L, parallel::detectCores() - 1L, na.rm = TRUE)
+      chk <- Sys.getenv("_R_CHECK_LIMIT_CORES_", "")
+      if (nzchar(chk) && chk == "TRUE") {
+        ncores <- min(ncores, 2L)
+      }
     }
     if (n_models < ncores) {
       ncores <- n_models
     }
 
-    #Make cluster
     cl <- parallel::makeCluster(ncores)
+    on.exit(parallel::stopCluster(cl), add = TRUE)
 
-    doSNOW::registerDoSNOW(cl)
-    if (progress_bar) {
-      opts <- list(progress = progress)
-    } else {
-      opts <- NULL
-    }
-
-    foreach(
-      x = 1:n_models, .options.snow = opts,
-      .export = c("predict_selected", "multiple_projections")
-    ) %dopar% {
-      multiple_projections(i = x, res_path, raster_pattern, par_list)
-    }
-  } else { #Not in parallel (using %do%)
-    # Loop for com barra de progresso manual
-    for (x in 1:n_models) {
-      # Execute a função fit_eval_models
-      multiple_projections(i = x, res_path = res_path,
-                           raster_pattern = raster_pattern,
-                           par_list = par_list)
-
-      # Sets the progress bar to the current state
-      if (progress_bar) {
-        utils::setTxtProgressBar(pb, x)
-      }
-    }
+    # Limit per-worker terra memory fraction to prevent RAM thrashing on large rasters
+    mem_worker <- max(0.1, round(0.6 / ncores, 2))
+    parallel::clusterCall(cl, terra::terraOptions, memfrac = mem_worker)
+  } else {
+    cl <- NULL
   }
 
-  #Stop cluster
-  if (parallel) {
-    parallel::stopCluster(cl)
-  }
+  # Run
+  pbapply::pblapply(
+    X = seq_len(n_models),
+    FUN = multiple_projections,
+    res_path = res_path,
+    raster_pattern = raster_pattern,
+    par_list = par_list,
+    cl = cl
+  )
 
   #Append threshold to final results
   res_final <- new_model_projections(paths = res_path,

@@ -65,7 +65,7 @@
 #' mis_dup <- remove_duplicates(data = mis, columns = NULL, keep_all_columns = TRUE)
 #'
 #' # remove records with 0 for x and y coordinates
-#' mis_dup_00 <- remove_corrdinates_00(data = mis_dup, x = "x", y = "y")
+#' mis_dup_00 <- remove_coordinates_00(data = mis_dup, x = "x", y = "y")
 #'
 #' # remove coordinates with low decimal precision.
 #' mis_dup_00_dec <- filter_decimal_precision(data = mis_dup_00, x = "x", y = "y",
@@ -223,15 +223,20 @@ remove_missing <- function(data, columns = NULL, remove_na = TRUE,
   }
 
   # rows to be removed
+  nas <- NULL
+  miss <- NULL
   if (remove_na == TRUE) {
-    nas <- which(is.na(data[, columns]), arr.ind = TRUE)
+    nas <- which(is.na(data[, columns, drop = FALSE]), arr.ind = TRUE)
   }
 
   if (remove_empty == TRUE) {
-    miss <- which(data[, columns] == "", arr.ind = TRUE)
+    miss <- which(data[, columns, drop = FALSE] == "", arr.ind = TRUE)
   }
 
-  to_remove <- unique(c(nas[, 1], miss[, 1]))
+  to_remove <- unique(c(
+    if (!is.null(nas)) nas[, 1],
+    if (!is.null(miss)) miss[, 1]
+  ))
 
   # returning results (metadata?)
   if (length(to_remove) >= 1) {
@@ -301,9 +306,9 @@ remove_duplicates <- function(data, columns = NULL, keep_all_columns = TRUE) {
 #' @export
 #' @rdname initial_cleaning
 #' @usage
-#' remove_corrdinates_00(data, x, y)
+#' remove_coordinates_00(data, x, y)
 
-remove_corrdinates_00 <- function(data, x, y) {
+remove_coordinates_00 <- function(data, x, y) {
   # error checking
   if (missing(data)) {
     stop("Argument 'data' must be defined.")

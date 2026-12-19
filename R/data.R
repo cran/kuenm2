@@ -1,7 +1,8 @@
 #' Calibration Results (glm)
 #'
 #' @description
-#' A `calibration_results` object resulted from \code{calibration()} using maxnet algorithm
+#' A `calibration_results` object resulted from \code{calibration()} using the
+#' glm algorithm.
 #'
 #' @usage data("calib_results_glm")
 #'
@@ -12,7 +13,8 @@
 #'   \item{formula_grid}{A \code{data.frame} with the ID, formulas, and regularization multipliers of each candidate model}
 #'   \item{part_data}{A \code{list} with the partition data, where each element corresponds to a replicate and contains the **indices of the test points** for that replicate}
 #'   \item{partition_method}{A \code{character} indicating the partition method}
-#'   \item{n_replicates}{A \code{numeric} value indicating the number of replicates or k-folds}
+#'   \item{n_partitions}{A \code{numeric} value indicating the number of
+#'   partitions or k-folds.}
 #'   \item{train_proportion}{A \code{numeric} value indicating the proportion of occurrences used as train points when the partition method is 'subsample' or 'bootstrap'}
 #'   \item{data_xy}{A \code{data.frame} with the coordinates of the occurrence and background points}
 #'   \item{continuous_variables}{A \code{character} indicating the names of the continuous variables}
@@ -43,7 +45,8 @@
 #'   \item{formula_grid}{A \code{data.frame} with the ID, formulas, and regularization multipliers of each candidate model}
 #'   \item{part_data}{A \code{list} with the partition data, where each element corresponds to a replicate and contains the **indices of the test points** for that replicate}
 #'   \item{partition_method}{A \code{character} indicating the partition method}
-#'   \item{n_replicates}{A \code{numeric} value indicating the number of replicates or k-folds}
+#'   \item{n_partitions}{A \code{numeric} value indicating the number of
+#'   partitions or k-folds.}
 #'   \item{train_proportion}{A \code{numeric} value indicating the proportion of occurrences used as train points when the partition method is 'subsample' or 'bootstrap'}
 #'   \item{data_xy}{A \code{data.frame} with the coordinates of the occurrence and background points}
 #'   \item{continuous_variables}{A \code{character} indicating the names of the continuous variables}
@@ -96,45 +99,20 @@
 #'   \item{omission_rate}{A \code{numeric} value indicating the omission rate used to evaluate models.}
 #'   \item{thresholds}{A \code{numeric} vector with thresholds used to binarize each replicate and the consensus (mean and median), calculated based on the omission rate defined in \code{calibration()}.}
 #'   \item{algorithm}{A \code{character} string indicating the algorithm used (maxnet).}
-#'   \item{partition_method}{A \code{character} string indicating the partitioning method used.}
-#'   \item{n_replicates}{A \code{numeric} value indicating the number of replicates or folds.}
-#'   \item{train_proportion}{A \code{numeric} value indicating the proportion of occurrences used for training when the partition method is 'subsample' or 'bootstrap'.}
+#'   \item{replicate_method}{A \code{character} string indicating the
+#'   replication method used.}
+#'   \item{n_replicates}{A \code{numeric} value indicating the number of
+#'   replicates or folds.}
+#'   \item{sample_proportion}{A \code{numeric} value indicating the proportion
+#'   of occurrences used for training when the replicate method is 'subsample'
+#'   or 'bootstrap'.}
 #'   }
 "fitted_model_chelsa"
-
-
-#' Fitted model with glm algorithm
-#'
-#' @description
-#' A glm `fitted_models` object resulting from \code{fit_selected()} using calibration data with based on WorldClim variables.
-#'
-#' @usage data("fitted_model_glm")
-#'
-#' @format A \code{fitted_models} with the following elements:
-#' \describe{
-#'   \item{species}{Species names}
-#'   \item{Models}{A \code{list} with the fitted maxnet models (replicates and full models)}
-#'   \item{calibration_data}{A \code{data.frame} containing the variables extracted for presence and background points}
-#'   \item{continuous_variables}{A \code{character} indicating the names of the continuous variables}
-#'   \item{categorical_variables}{A \code{character} indicating the names of the categorical variables}
-#'   \item{selected_models}{A \code{data.frame} with formulas and evaluation metrics for each selected model}
-#'   \item{weights}{A \code{numeric} vector specifying weights for the occurrence records. \code{NULL} if no weights were set.}
-#'   \item{pca}{A \code{prcomp} object containing PCA results. \code{NULL} if PCA was not performed.}
-#'   \item{addsamplestobackground}{A \code{logical} value indicating whether to add any presence point not already included to the background.}
-#'   \item{omission_rate}{A \code{numeric} value indicating the omission rate used to evaluate models.}
-#'   \item{thresholds}{A \code{numeric} vector with thresholds used to binarize each replicate and the consensus (mean and median), calculated based on the omission rate defined in \code{calibration()}.}
-#'   \item{algorithm}{A \code{character} string indicating the algorithm used (glm).}
-#'   \item{partition_method}{A \code{character} string indicating the partitioning method used.}
-#'   \item{n_replicates}{A \code{numeric} value indicating the number of replicates or folds.}
-#'   \item{train_proportion}{A \code{numeric} value indicating the proportion of occurrences used for training when the partition method is 'subsample' or 'bootstrap'.}
-#'   }
-"fitted_model_glm"
-
 
 #' Fitted model with maxnet algorithm
 #'
 #' @description
-#' A maxnet `fitted_models` object resulting from \code{fit_selected()} using calibration data with based on WorldClim variables.
+#' A maxnet `fitted_models` object resulting from \code{fit_selected()} using calibration data based on WorldClim variables.
 #'
 #' @usage data("fitted_model_maxnet")
 #'
@@ -152,9 +130,13 @@
 #'   \item{omission_rate}{A \code{numeric} value indicating the omission rate used to evaluate models.}
 #'   \item{thresholds}{A \code{numeric} vector with thresholds used to binarize each replicate and the consensus (mean and median), calculated based on the omission rate defined in \code{calibration()}.}
 #'   \item{algorithm}{A \code{character} string indicating the algorithm used (maxnet).}
-#'   \item{partition_method}{A \code{character} string indicating the partitioning method used.}
-#'   \item{n_replicates}{A \code{numeric} value indicating the number of replicates or folds.}
-#'   \item{train_proportion}{A \code{numeric} value indicating the proportion of occurrences used for training when the partition method is 'subsample' or 'bootstrap'.}
+#'   \item{replicate_method}{A \code{character} string indicating the
+#'   replication method used.}
+#'   \item{n_replicates}{A \code{numeric} value indicating the number of
+#'   replicates or folds.}
+#'   \item{sample_proportion}{A \code{numeric} value indicating the proportion
+#'   of occurrences used for training when the replicate method is 'subsample'
+#'   or 'bootstrap'.}
 #'   }
 "fitted_model_maxnet"
 
@@ -164,11 +146,11 @@
 #' @description
 #' A list resulting from \code{flexsdm::part_sblock()}, used to partition occurrence and background localities into bins for training and evaluation. This object is used in the "Prepare Data for Model Calibration" vignette to demonstrate how to implement custom data partitions generated by \code{flexsdm} in \code{kuenm2}
 #'
-#' @usage data("enmeval_block")
+#' @usage data("flexsdm_block")
 #'
 #' @format A \code{list} with the following elements:
 #' \describe{
-#'    \item{part}{A \code{tibble} object with information used in 'data' arguments and a additional column .part with partition group.}
+#'    \item{part}{A \code{tibble} object with information used in 'data' arguments and an additional column .part with partition group.}
 #'    \item{best_part_info}{A \code{tibble} with information about the best partition.}
 #' }
 "flexsdm_block"
@@ -186,14 +168,17 @@
 #'
 #' @references
 #' Wright K (2023). pals: Color Palettes, Colormaps, and Tools to Evaluate
-#' Them_. R package version 1.8, <https://CRAN.R-project.org/package=pals>.
+#' Them. R package version 1.8, <https://CRAN.R-project.org/package=pals>.
 "kuenm2_discrete_palletes"
 
 
 #' Species Occurrence with Erroneous Records
 #'
 #' @description
-#' A \code{data.frame} containing the coordinates of 51 valid occurrences of *Myrcia hatschbachii* (a tree endemic to southern Brazil), along with a set of erroneous records used to demonstrate data cleaning procedures. The valid occurrences were sourced from Trindade & Marques (2024).
+#' A \code{data.frame} containing the coordinates of valid occurrences of
+#' *Araucaria angustifolia*, along with a set of erroneous records used
+#' to demonstrate data cleaning procedures. The valid occurrences were
+#' sourced from Trindade et al. (2025).
 #'
 #' @usage data("occ_data_noclean")
 #'
@@ -204,15 +189,17 @@
 #'   \item{y}{Latitude.}
 #' }
 #' @references
-#' Trindade, W.C.F., Marques, M.C.M., 2023. The Invisible Species: Big Data Unveil Coverage Gaps in the Atlantic Forest Hotspot. Diversity and Distributions 30, e13931. https://doi.org/10.1111/ddi.13931
+#' Trindade, W. C. F., Zwiener, V., Peterson, A. T., & Marques, M. C. (2025). Life‐History Strategies Drive Plant Species Richness Patterns in the Atlantic Forest Hotspot. Journal of Biogeography, 52(12), e70103.
 "occ_data_noclean"
 
 
 #' Species Occurrence
 #'
 #' @description
-#' A \code{data.frame} containing the coordinates of 51 valid occurrences of *Myrcia hatschbachii* (a tree endemic to southern Brazil). The valid occurrences were sourced from Trindade & Marques (2024) and contains only the records retrieved
-#' from GBIF and SpeciesLink.
+#' A \code{data.frame} containing the coordinates of 394 valid occurrences of
+#' *Araucaria angustifolia* (a critically endangered conifer species native to
+#' South America). The valid occurrences were sourced from Trindade et al. (2025)
+#' and contains only the records retrieved from GBIF and SpeciesLink.
 #'
 #' @usage data("occ_data")
 #'
@@ -223,7 +210,7 @@
 #'   \item{y}{Latitude.}
 #' }
 #' @references
-#' Trindade, W.C.F., Marques, M.C.M., 2023. The Invisible Species: Big Data Unveil Coverage Gaps in the Atlantic Forest Hotspot. Diversity and Distributions 30, e13931. https://doi.org/10.1111/ddi.13931
+#' Trindade, W. C. F., Zwiener, V., Peterson, A. T., & Marques, M. C. (2025). Life‐History Strategies Drive Plant Species Richness Patterns in the Atlantic Forest Hotspot. Journal of Biogeography, 52(12), e70103.
 "occ_data"
 
 #' Prepared Data for glm models
@@ -240,7 +227,7 @@
 #'   \item{formula_grid}{A \code{data.frame} with the ID, formulas, and regularization multipliers of each candidate model}
 #'   \item{part_data}{A \code{list} with the partition data, where each element corresponds to a replicate and contains the **indices of the test points** for that replicate}
 #'   \item{partition_method}{A \code{character} indicating the partition method}
-#'   \item{n_replicates}{A \code{numeric} value indicating the number of replicates or k-folds}
+#'   \item{n_partitions}{A \code{numeric} value indicating the number of partitions or k-folds}
 #'   \item{train_proportion}{A \code{numeric} value indicating the proportion of occurrences used as train points when the partition method is 'subsample' or 'bootstrap'}
 #'   \item{data_xy}{A \code{data.frame} with the coordinates of the occurrence and background points}
 #'   \item{continuous_variables}{A \code{character} indicating the names of the continuous variables}
@@ -255,7 +242,8 @@
 #' Prepared Data for maxnet models
 #'
 #' @description
-#' A `prepared_data` object resulted from \code{prepare_data()} to calibrate models using 'glm' algorithm.
+#' A `prepared_data` object resulted from \code{prepare_data()} to calibrate
+#' models using 'maxnet' algorithm.
 #'
 #' @usage data("sp_swd")
 #'
@@ -266,14 +254,14 @@
 #'   \item{formula_grid}{A \code{data.frame} with the ID, formulas, and regularization multipliers of each candidate model}
 #'   \item{part_data}{A \code{list} with the partition data, where each element corresponds to a replicate and contains the **indices of the test points** for that replicate}
 #'   \item{partition_method}{A \code{character} indicating the partition method}
-#'   \item{n_replicates}{A \code{numeric} value indicating the number of replicates or k-folds}
+#'   \item{n_partitions}{A \code{numeric} value indicating the number of partitions or k-folds}
 #'   \item{train_proportion}{A \code{numeric} value indicating the proportion of occurrences used as train points when the partition method is 'subsample' or 'bootstrap'}
 #'   \item{data_xy}{A \code{data.frame} with the coordinates of the occurrence and background points}
 #'   \item{continuous_variables}{A \code{character} indicating the names of the continuous variables}
 #'   \item{categorical_variables}{A \code{character} indicating the names of the categorical variables}
 #'   \item{weights}{A \code{numeric} value specifying weights for the occurrence records. It's NULL, meaning it was not set weights.}
 #'   \item{pca}{A \code{prcomp} object storing PCA information. Is NULL, meaning PCA was not performed}
-#'   \item{algorithm}{A \code{character} indicating the algorithm (glm)}
+#'   \item{algorithm}{A \code{character} indicating the algorithm (maxnet)}
 #'   }
 "sp_swd"
 
@@ -281,11 +269,14 @@
 #'
 #' @description
 #' A `prepared_data` object resulted from \code{prepare_data()} to calibrate
-#' models using 'glmnet' algorithm. In this object, the original partitioning
+#' models using 'maxnet' algorithm. In this object, the original partitioning
 #' was replaced with spatial blocks generated using the \code{get.block()}
 #' method from the ENMeval R package.
+#' 
+#' @format A \code{prepared_data} object with a spatial blocking partitioning
+#' scheme generated by the \code{get.block()} method from the ENMeval R package.
 #'
-#' @usage data("sp_swd")
+#' @usage data("swd_spatial_block")
 "swd_spatial_block"
 
 #' User Custom Calibration Data
@@ -299,10 +290,14 @@
 #' \describe{
 #'   \item{pr_bg}{Column indicating presences (1) and background (0).}
 #'   \item{bio_1}{The extracted values for the variable bio_1 at presence and background points.}
-#'   \item{bio_7}{The extracted values for the variable bio_12 at presence and background points.}
-#'   \item{bio_12}{The extracted values for the variable bio_12 at presence and background points.}
-#'   \item{bio_15}{The extracted values for the variable bio_15 at presence and background points.}
-#'   \item{bio_15}{The extracted values for the variable soilType at presence and background points.}
+#'   \item{bio_7}{The extracted values for the variable bio_7 at presence and
+#'   background points.}
+#'   \item{bio_12}{The extracted values for the variable bio_12 at presence and
+#'   background points.}
+#'   \item{bio_15}{The extracted values for the variable bio_15 at presence and
+#'   background points.}
+#'   \item{SoilType}{The extracted values for the variable SoilType at presence
+#'   and background points.}
 #' }
 "user_data"
 
@@ -313,31 +308,21 @@
 #'
 #' @usage data("fitted_model_concave")
 #'
-#' @format A \code{fitted_models} with the following elements:
+#' @format A \code{list} with the following elements:
 #' \describe{
-#'   \item{species}{Species names}
-#'   \item{Models}{A \code{list} with the fitted maxnet models (replicates and full models)}
-#'   \item{calibration_data}{A \code{data.frame} containing the variables extracted for presence and background points}
-#'   \item{continuous_variables}{A \code{character} indicating the names of the continuous variables}
-#'   \item{categorical_variables}{A \code{character} indicating the names of the categorical variables}
-#'   \item{selected_models}{A \code{data.frame} with formulas and evaluation metrics for each selected model}
-#'   \item{weights}{A \code{numeric} vector specifying weights for the occurrence records. \code{NULL} if no weights were set.}
-#'   \item{pca}{A \code{prcomp} object containing PCA results. \code{NULL} if PCA was not performed.}
-#'   \item{addsamplestobackground}{A \code{logical} value indicating whether to add any presence point not already included to the background.}
-#'   \item{omission_rate}{A \code{numeric} value indicating the omission rate used to evaluate models.}
-#'   \item{thresholds}{A \code{numeric} vector with thresholds used to binarize each replicate and the consensus (mean and median), calculated based on the omission rate defined in \code{calibration()}.}
-#'   \item{algorithm}{A \code{character} string indicating the algorithm used (maxnet).}
-#'   \item{partition_method}{A \code{character} string indicating the partitioning method used.}
-#'   \item{n_replicates}{A \code{numeric} value indicating the number of replicates or folds.}
-#'   }
+#'   \item{Models}{A \code{list} with the fitted maxnet model (full model).}
+#'   \item{calibration_data}{A \code{data.frame} containing the variables
+#'   extracted for presence and background points.}
+#' }
 "fitted_model_concave"
 
 #' Independent Species Occurrence
 #'
 #' @description
-#' A \code{data.frame} containing the coordinates of 82 occurrences of *Myrcia hatschbachii* (a tree endemic to southern Brazil). The valid occurrences were
-#' sourced from NeotropicTree (Oliveira-Filho, 2017) and were used as
-#' independent data to test the models fitted with the `occ_data`.
+#' A \code{data.frame} containing the coordinates of 229 occurrences of
+#' *Araucaria angustifolia* (a critically endangered species of conifer). The
+#' valid occurrences were sourced from NeotropicTree (Oliveira-Filho, 2017) and
+#' were used as independent data to test the models fitted with the `occ_data`.
 #'
 #' @usage data("new_occ")
 #'
@@ -348,7 +333,9 @@
 #'   \item{y}{Latitude.}
 #' }
 #' @references
-#' Oliveira_Filho, A.T. 2017. NeoTropTree, Flora arbórea da Região Neotropical: Um banco de dados envolvendo biogeografia, diversidade e conservação. Universidade Federal de Minas Gerais. (http://www.neotroptree,info).
+#' Oliveira-Filho, A.T. 2017. NeoTropTree, Flora arbórea da Região Neotropical:
+#' Um banco de dados envolvendo biogeografia, diversidade e conservação.
+#' Universidade Federal de Minas Gerais. (http://www.neotroptree.info).
 "new_occ"
 
 #### Document ext data ####
@@ -392,69 +379,6 @@ NULL
 #'                                             package = "kuenm2"))
 #'
 #' terra::plot(chelsa_lgm_ccsm4)
-NULL
-
-#' SpatRaster Representing LGM Conditions (GCM: CNRM-CM5)
-#'
-#' Raster layer containing bioclimatic variables representing Last Glacial
-#' Maximum (LGM) climatic conditions based on the CNRM-CM5 General Circulation
-#' Model. The variables were resampled to 10arc-minutes and masked using the `m`
-#' provided in the package.
-#'
-#' @format A `SpatRaster` object.
-#'
-#' @name chelsa_lgm_cnrm_cm5
-#'
-#' @return No return value. Used with function \code{\link[terra]{rast}} to
-#' bring raster variables to analysis.
-#'
-#' @examples
-#' chelsa_lgm_cnrm_cm5 <- terra::rast(system.file("extdata",
-#'                                                "CHELSA_LGM_CNRM-CM5.tif",
-#'                                                package = "kuenm2"))
-#' terra::plot(chelsa_lgm_cnrm_cm5)
-NULL
-
-#' SpatRaster Representing LGM Conditions (GCM: FGOALS-g2)
-#'
-#' Raster layer containing bioclimatic variables representing Last Glacial
-#' Maximum (LGM) climatic conditions based on the FGOALS-g2 General Circulation
-#' Model. The variables were resampled to 10arc-minutes and masked using the `m`
-#' provided in the package.
-#'
-#' @format A `SpatRaster` object.
-#'
-#' @name chelsa_lgm_fgoals_g2
-#'
-#' @return No return value. Used with function \code{\link[terra]{rast}} to
-#' bring raster variables to analysis.
-#'
-#' @examples
-#' chelsa_lgm_fgoals_g2 <- terra::rast(system.file("extdata",
-#'                                                "CHELSA_LGM_FGOALS-g2.tif",
-#'                                                package = "kuenm2"))
-#' terra::plot(chelsa_lgm_fgoals_g2)
-NULL
-
-#' SpatRaster Representing LGM Conditions (GCM: IPSL-CM5A-LR)
-#'
-#' Raster layer containing bioclimatic variables representing Last Glacial
-#' Maximum (LGM) climatic conditions based on the IPSL-CM5A-LR General
-#' Circulation Model. The variables were resampled to 10arc-minutes and masked
-#' using the `m` provided in the package.
-#'
-#' @format A `SpatRaster` object.
-#'
-#' @name chelsa_lgm_ipsl
-#'
-#' @return No return value. Used with function \code{\link[terra]{rast}} to
-#' bring raster variables to analysis.
-#'
-#' @examples
-#' chelsa_lgm_ipsl <- terra::rast(system.file("extdata",
-#'                                            "CHELSA_LGM_IPSL-CM5A-LR.tif",
-#'                                            package = "kuenm2"))
-#' terra::plot(chelsa_lgm_ipsl)
 NULL
 
 #' SpatRaster Representing LGM Conditions (GCM: MIROC-ESM)
@@ -564,28 +488,6 @@ NULL
 #' terra::plot(var)
 NULL
 
-#' SpatRaster Representing Future Conditions (2041-2060, SSP126, GCM: ACCESS-CM2)
-#'
-#' A raster layer containing bioclimatic variables representing future climatic
-#' conditions (2041-2060) based on the ACCESS-CM2 General Circulation Model
-#' under the SSP126 scenario. The variables were obtained at a 10 arc-minute
-#' resolution and masked using the `m` region provided in the package. Data
-#' sourced from WorldClim: \url{https://worldclim.org/data/cmip6/cmip6climate.html}
-#'
-#' @format A `SpatRaster` object.
-#'
-#' @name future_2050_ssp126_access
-#'
-#' @return No return value. Used with function \code{\link[terra]{rast}} to
-#' bring raster variables to analysis.
-#'
-#' @examples
-#' future_2050_ssp126_access <- terra::rast(system.file("extdata",
-#'                                     "wc2.1_10m_bioc_ACCESS-CM2_ssp126_2041-2060.tif",
-#'                                      package = "kuenm2"))
-#' terra::plot(future_2050_ssp126_access)
-NULL
-
 #' SpatRaster Representing Future Conditions (2081-2100, SSP126, GCM: ACCESS-CM2)
 #'
 #' A raster layer containing bioclimatic variables representing future climatic
@@ -606,28 +508,6 @@ NULL
 #'                                     "wc2.1_10m_bioc_ACCESS-CM2_ssp126_2081-2100.tif",
 #'                                      package = "kuenm2"))
 #' terra::plot(future_2100_ssp126_access)
-NULL
-
-#' SpatRaster Representing Future Conditions (2041-2060, SSP585, GCM: ACCESS-CM2)
-#'
-#' A raster layer containing bioclimatic variables representing future climatic
-#' conditions (2041-2060) based on the ACCESS-CM2 General Circulation Model
-#' under the SSP585 scenario. The variables were obtained at a 10 arc-minute
-#' resolution and masked using the `m` region provided in the package. Data
-#' sourced from WorldClim: \url{https://worldclim.org/data/cmip6/cmip6climate.html}
-#'
-#' @format A `SpatRaster` object.
-#'
-#' @name future_2050_ssp585_access
-#'
-#' @return No return value. Used with function \code{\link[terra]{rast}} to
-#' bring raster variables to analysis.
-#'
-#' @examples
-#' future_2050_ssp585_access <- terra::rast(system.file("extdata",
-#'                                     "wc2.1_10m_bioc_ACCESS-CM2_ssp585_2041-2060.tif",
-#'                                      package = "kuenm2"))
-#' terra::plot(future_2050_ssp585_access)
 NULL
 
 #' SpatRaster Representing Future Conditions (2081-2100, SSP585, GCM: ACCESS-CM2)
@@ -652,28 +532,6 @@ NULL
 #' terra::plot(future_2100_ssp585_access)
 NULL
 
-#' SpatRaster Representing Future Conditions (2041-2060, SSP126, GCM: MIROC6)
-#'
-#' A raster layer containing bioclimatic variables representing future climatic
-#' conditions (2041-2060) based on the MIROC6 General Circulation Model
-#' under the SSP126 scenario. The variables were obtained at a 10 arc-minute
-#' resolution and masked using the `m` region provided in the package. Data
-#' sourced from WorldClim: \url{https://worldclim.org/data/cmip6/cmip6climate.html}
-#'
-#' @format A `SpatRaster` object.
-#'
-#' @name future_2050_ssp126_miroc
-#'
-#' @return No return value. Used with function \code{\link[terra]{rast}} to
-#' bring raster variables to analysis.
-#'
-#' @examples
-#' future_2050_ssp126_miroc <- terra::rast(system.file("extdata",
-#'                                     "wc2.1_10m_bioc_MIROC6_ssp126_2041-2060.tif",
-#'                                      package = "kuenm2"))
-#' terra::plot(future_2050_ssp126_miroc)
-NULL
-
 #' SpatRaster Representing Future Conditions (2081-2100, SSP126, GCM: MIROC6)
 #'
 #' A raster layer containing bioclimatic variables representing future climatic
@@ -694,28 +552,6 @@ NULL
 #'                                     "wc2.1_10m_bioc_MIROC6_ssp126_2081-2100.tif",
 #'                                      package = "kuenm2"))
 #' terra::plot(future_2100_ssp126_miroc)
-NULL
-
-#' SpatRaster Representing Future Conditions (2041-2060, SSP585, GCM: MIROC6)
-#'
-#' A raster layer containing bioclimatic variables representing future climatic
-#' conditions (2041-2060) based on the MIROC6 General Circulation Model
-#' under the SSP585 scenario. The variables were obtained at a 10 arc-minute
-#' resolution and masked using the `m` region provided in the package. Data
-#' sourced from WorldClim: \url{https://worldclim.org/data/cmip6/cmip6climate.html}
-#'
-#' @format A `SpatRaster` object.
-#'
-#' @name future_2050_ssp585_miroc
-#'
-#' @return No return value. Used with function \code{\link[terra]{rast}} to
-#' bring raster variables to analysis.
-#'
-#' @examples
-#' future_2050_ssp585_miroc <- terra::rast(system.file("extdata",
-#'                                     "wc2.1_10m_bioc_MIROC6_ssp585_2041-2060.tif",
-#'                                      package = "kuenm2"))
-#' terra::plot(future_2050_ssp585_miroc)
 NULL
 
 #' SpatRaster Representing Future Conditions (2081-2100, SSP585, GCM: MIROC6)
@@ -740,19 +576,24 @@ NULL
 #' terra::plot(future_2100_ssp585_miroc)
 NULL
 
-#' SpatVector Representing Calibration Area for *Myrcia hatschbachii*
+#' SpatVector Representing Calibration Area for *Araucaria angustifolia*
 #'
 #' A spatial vector defining the calibration area used to extract background
-#' points for fitting models of *Myrcia hatschbachii*. The area was generated by
-#' creating a minimum convex polygon around presence records (`occ_data`), then
-#' applying a 300 km buffer.
+#' points for fitting models of *Araucaria angustifolia*. The polygon was
+#' derived from Trindade et al. (2025), using dispersal simulations from the
+#' \pkg{grinnell} package (Machado-Stredel et al., 2021).
+#'
 #'
 #' @format A `SpatVector` object.
 #'
 #' @name m
 #'
 #' @return No return value. Used with function \code{\link[terra]{vect}} to
-#' bring raster variables to analysis.
+#' bring vector data to analysis.
+#'
+#' @references
+#' Machado-Stredel, F., Cobos, M. E., & Peterson, A. T. (2021). A simulation-based method for selecting calibration areas for ecological niche models and species distribution models. Frontiers of Biogeography, 13(4).
+#' Trindade, W. C. F., Zwiener, V., Peterson, A. T., & Marques, M. C. (2025). Life‐History Strategies Drive Plant Species Richness Patterns in the Atlantic Forest Hotspot. Journal of Biogeography, 52(12), e70103.
 #'
 #' @examples
 #' m <- terra::vect(system.file("extdata",
@@ -763,14 +604,15 @@ NULL
 
 #' World country polygons from Natural Earth
 #'
-#' A spatial vector of the world countries. This is a simplified version of the `countries110` from rnaturalearth R package.
+#' A spatial vector of the world countries. This is a simplified version of
+#' the `countries110` from rnaturalearth R package.
 #'
 #' @format A `SpatVector` object.
 #'
 #' @name world
 #'
 #' @return No return value. Used with function \code{\link[terra]{vect}} to
-#' bring vector variables to analysis.
+#' bring vector data to analysis.
 #'
 #' @examples
 #' m <- terra::vect(system.file("extdata",

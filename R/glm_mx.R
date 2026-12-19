@@ -27,6 +27,26 @@
 #' For more details about glms using presence and background emulating what
 #' Maxent does, see Fithian and Hastie (2013) <doi:10.1214/13-AOAS667>.
 #'
+#' Because presence-background weighting (e.g., 1 for presences and 100 for
+#' background) shifts the model intercept downward, \code{glm_mx()} computes and
+#' stores two maxnet-style normalization constants derived from the background
+#' linear predictors: a scaling offset (\code{alpha}) and the background entropy
+#' (\code{entropy}), following Phillips et al. (2017)
+#' <doi:10.1111/ecog.03049>. These values allow downstream predictions in
+#' \code{predict_glm_mx()} to remove arbitrary effects of background weights and
+#' sample size, producing 0--1 suitability values directly comparable to maxnet
+#' outputs.
+#'
+#' To ensure predictions are invariant to presence-background weights and
+#' background sample size, \code{predict_glm_mx()} uses the normalization offset
+#' (\code{alpha}) and background entropy (\code{entropy}) stored in the fitted
+#' \code{glm_mx} object. For \code{type = "raw"}, the linear predictor \eqn{\eta}
+#' is transformed as \eqn{\exp(\eta + \alpha)}; for \code{type = "cloglog"}, as
+#' \eqn{1 - \exp(-\exp(\eta + \alpha + H))}, anchoring an average presence site
+#' near \eqn{1 - e^{-1} \approx 0.632}; and for \code{type = "cumulative"},
+#' cumulative probabilities are computed from \eqn{\exp(\eta + \alpha)} for
+#' numerical stability. Options \code{type = "link"} and
+#' \code{type = "response"} return the standard, unshifted GLM predictions.
 #'
 #' @return
 #' A fitted \code{\link[stats]{glm}} object. The model object includes
@@ -71,14 +91,78 @@ glm_mx <- function(formula,
     stop("'weights' must be a numeric vector.")
   }
 
+  # Attach weights to a child environment of formula so model.frame() finds them
+  f_env <- new.env(parent = environment(formula))
+  f_env$.glm_mx_weights <- weights
+  environment(formula) <- f_env
+
   # Fit the model with the provided or default weights
   model <- suppressWarnings(
     glm(formula = formula, family = family, data = data,
-        weights = NULL, ...))
+        weights = .glm_mx_weights, ...)
+  )
 
   vv <- (sapply(data, class) != "factor")
   model$varmin <- apply(data[, vv, drop = FALSE], 2, min)
   model$varmax <- apply(data[, vv, drop = FALSE], 2, max)
 
+  # Store Maxent-like alpha and entropy from background predictions
+  eta_bg  <- stats::predict(model, newdata = data[data$pr_bg == 0, ,
+                                                  drop = FALSE],
+                            type = "link")
+  max_eta <- max(eta_bg)
+  rr      <- exp(eta_bg - max_eta)
+  raw     <- rr / sum(rr)
+
+  model$alpha   <- -max_eta - log(sum(rr))
+  model$entropy <- -sum(raw[raw > 0] * log(raw[raw > 0]))
+
   return(model)
+}
+
+
+
+
+# Helper to predict glms
+predict_glm_mx <- function(model, newdata, type = "cloglog") {
+  type <- match.arg(
+    type,
+    c("cloglog", "response", "raw", "cumulative", "link")
+  )
+
+  if (type == "response") {
+    return(stats::predict.glm(model, newdata, type = "response"))
+  }
+
+  if (type == "cloglog" && (is.null(model$alpha) || is.null(model$entropy))) {
+    stop(
+      "Model is missing 'alpha' or 'entropy' attributes required for ",
+      "'cloglog' predictions. Refit the model with glm_mx()."
+    )
+  }
+
+  if (type %in% c("raw", "cumulative") && is.null(model$alpha)) {
+    stop(
+      "Model is missing 'alpha' attribute required for '", type,
+      "' predictions. Refit the model with glm_mx()."
+    )
+  }
+
+  eta <- stats::predict(model, newdata = newdata, type = "link")
+
+  if (type == "cloglog") {
+    return(1 - exp(-exp(eta + model$alpha + model$entropy)))
+  }
+
+  if (type == "raw") {
+    return(exp(eta + model$alpha))
+  }
+
+  if (type == "cumulative") {
+    return(cumulative_predictions(exp(eta + model$alpha)))
+  }
+
+  if (type == "link") {
+    return(eta)
+  }
 }

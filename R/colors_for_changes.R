@@ -26,8 +26,8 @@
 #' embedded in the `SpatRaster`s. These colors are used automatically when
 #' visualizing the data with `plot()`.
 #' @export
-#' @importFrom terra coltab rast levels
-#' @importFrom grDevices col2rgb rgb
+#' @importFrom terra rast levels
+#' @importFrom grDevices col2rgb
 #' @examples
 #' # Step 1: Organize variables for current projection
 #' ## Import current variables (used to fit models)
@@ -129,11 +129,16 @@ colors_for_changes <- function(changes_projections, gain_color = "#009E73",
   if("Binarized" %in% names(changes_projections)){
     r_bin <- changes_projections$Binarized
     r_bin <- lapply(r_bin, function(i){
-    #Set colors
-    terra::coltab(i) <- data.frame(value = 0:1,
-                                       col = c(stable_unsuitable,
-                                               stable_suitable))
-    return(i)
+      # Get IDs
+      ct <- terra::cats(i)[[1]]
+      id_unsuitable <- ct$id[ct$Result == "Unsuitable"]
+      id_suitable   <- ct$id[ct$Result == "Suitable"]
+
+      #Set colors
+      terra::coltab(i) <- data.frame(value = c(id_unsuitable, id_suitable),
+                                     col = c(stable_unsuitable,
+                                             stable_suitable))
+      return(i)
     })
     r[["Binarized"]] <- terra::rast(r_bin)
   }

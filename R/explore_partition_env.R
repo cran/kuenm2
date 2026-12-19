@@ -95,11 +95,9 @@
 #' To obtain both types of plots, set:
 #' `type_of_plot = c("combined", "individual")`.
 #'
-#' @importFrom terra extract as.data.frame crop
+#' @importFrom terra as.data.frame
 #' @importFrom stats setNames
-#' @importFrom grDevices rgb
-#' @importFrom stats predict prcomp
-#' @importFrom graphics points par plot.new legend plot
+#' @importFrom graphics par plot.new
 #'
 #' @return
 #' Plots showing the training and testing data in a two-dimensional
@@ -298,7 +296,7 @@ Provide at least ", length(data$part_data), " colors.")
 
   # Store the original par settings and reset them later
   oldpar <- graphics::par(no.readonly = TRUE)
-  on.exit(graphics::par(oldpar))
+  on.exit(graphics::par(oldpar), add = TRUE)
 
   #If combined plot#
 
@@ -472,8 +470,7 @@ Provide at least ", length(data$part_data), " colors.")
         col_plot <- "black"
         bg_plot <- alpha_color(col_to_use[as.numeric(test_train_i$category)],
                                transp)
-        bg_legend <- stats::setNames(cores[factor(pr_data$Partition)],
-                                     factor(pr_data$Partition))
+        bg_legend <- col_to_use[levels(test_train_i$category)]
       } else {
         col_plot <- alpha_color(col_to_use[as.numeric(test_train_i$category)],
                                 transp)

@@ -8,7 +8,8 @@
 #'              n_replicates = 1, sample_proportion = 0.7, type = "cloglog",
 #'              write_models = FALSE,
 #'              file_name = NULL, parallel = FALSE, ncores = NULL,
-#'              progress_bar = TRUE, verbose = TRUE, seed = 1)
+#'              progress_bar = TRUE, progress_type = "timer",
+#'              use_lb = FALSE, verbose = TRUE, seed = 1)
 #'
 #' @param calibration_results an object of class `calibration_results` returned
 #' by the [calibration()] function.
@@ -25,7 +26,7 @@
 #' @param type (character) the format of prediction values for computing
 #' thresholds. For maxnet models, valid options are "raw", "cumulative",
 #' "logistic", and "cloglog". For glm models, valid options are "cloglog",
-#' "response" and "raw". Default is "cloglog".
+#' "response", "raw", "cumulative", and "link". Default is "cloglog".
 #' @param write_models (logical) whether to save the final fitted models to disk.
 #' Default is FALSE.
 #' @param file_name (character) the file name, with or without a path, for saving
@@ -37,6 +38,11 @@
 #' `parallel = TRUE`.
 #' @param progress_bar (logical) whether to display a progress bar during processing.
 #' Default is TRUE.
+#' @param progress_type (character) type of the progress bar. See
+#' `pbapply::pbtypes()` for available progress bar types depending on operating
+#' system. Default is "timer".
+#' @param use_lb (logical) whether to use load balancing when running in
+#' parallel. Default is FALSE.
 #' @param verbose (logical) whether to display detailed messages during processing.
 #' Default is TRUE.
 #' @param seed (numeric) integer value used to specify an initial seed to split
@@ -71,13 +77,6 @@
 #'
 #' @export
 #'
-#' @importFrom parallel makeCluster stopCluster
-#' @importFrom doSNOW registerDoSNOW
-#' @importFrom utils txtProgressBar setTxtProgressBar
-#' @importFrom foreach foreach `%dopar%`
-#' @importFrom glmnet glmnet.control glmnet
-#' @importFrom enmpa predict_glm
-#'
 #' @examples
 #' # An example with maxnet models
 #' data(calib_results_maxnet, package = "kuenm2")
@@ -110,6 +109,8 @@ fit_selected <- function(calibration_results,
                          parallel = FALSE,
                          ncores = NULL,
                          progress_bar = TRUE,
+                         progress_type = "timer",
+                         use_lb = FALSE,
                          verbose = TRUE,
                          seed = 1) {
 
@@ -124,6 +125,27 @@ fit_selected <- function(calibration_results,
   m_ids <- calibration_results$selected_models$ID
   algorithm <- calibration_results$algorithm
 
+  if (!inherits(type, "character") || length(type) != 1L) {
+    stop("Argument 'type' must be a single 'character' value.")
+  }
+  if (algorithm == "glm") {
+    valid_glm_types <- c("cloglog", "response", "raw", "cumulative", "link")
+    if (!(type %in% valid_glm_types)) {
+      stop(
+        "Invalid 'type' provided.\n",
+        "Available options for glm models are: 'cloglog', 'response', ",
+        "'raw', 'cumulative', or 'link'."
+      )
+    }
+  }
+
+  # Store and set progress bar options safely for CRAN
+  old_pbopt <- pbapply::pboptions(
+    type = if (progress_bar) progress_type else "none",
+    use_lb = use_lb
+  )
+  on.exit(pbapply::pboptions(old_pbopt), add = TRUE)
+
   # Fitting models if they have multiple replicates
   if (n_replicates > 1) {
     if (verbose) {
@@ -134,77 +156,54 @@ fit_selected <- function(calibration_results,
     dfgrid <- expand.grid(models = m_ids, replicates = 1:n_replicates)
     n_tot <- nrow(dfgrid) # Total models * replicates
 
-    #Prepare data (index) to replicates
-    if (n_replicates > 1) {
-      #Partitioning data
-      rep_data <- part_data(data = calibration_results$calibration_data,
-                            pr_bg = "pr_bg",
-                            train_proportion = sample_proportion,
-                            n_partitions = n_replicates,
-                            partition_method = replicate_method, seed = seed)
-      names(rep_data) <- gsub("Partition", "Replicate", rep_data)
-    } else {
-      rep_data <- NULL
-    }
+    # Prepare data (index) to replicates
+    # Partitioning data
+    rep_data <- part_data(data = calibration_results$calibration_data,
+                          pr_bg = "pr_bg",
+                          train_proportion = sample_proportion,
+                          n_partitions = n_replicates,
+                          partition_method = replicate_method, seed = seed)
+    names(rep_data) <- gsub("Partition", "Replicate", names(rep_data))
 
+    parallel_rep <- parallel && n_tot > 1
 
-    # Adjust parallelization based on number of tasks and cores
-    if (n_tot == 1 & parallel) {
-      parallel <- FALSE
-    }
-
-    # Progress bar
-    if (isTRUE(progress_bar)) {
-      pb <- utils::txtProgressBar(0, n_tot, style = 3)
-      progress <- function(n) utils::setTxtProgressBar(pb, n)
-    }
-
-
-    # Setup parallel cluster
-    if (parallel) {
+    if (parallel_rep) {
+      # Parallelization setup
       if (is.null(ncores)) {
-        ncores <- max(1, parallel::detectCores() - 1)
-      }
-      if (n_tot < ncores) {
-        ncores <- n_tot
-      }
-
-      cl <- parallel::makeCluster(ncores)
-      doSNOW::registerDoSNOW(cl)
-
-      opts <- if (progress_bar) {
-        list(progress = progress)
-      } else {
-        NULL
-      }
-    }
-
-    # Fit the best models (either in parallel or sequentially)
-    if (parallel) {
-      best_models <- foreach::foreach(x = 1:n_tot,
-                                      .packages = c("glmnet", "enmpa"),
-                                      .options.snow = opts
-      ) %dopar% {
-        fit_best_model(x = x, dfgrid = dfgrid, cal_res = calibration_results,
-                       n_replicates = n_replicates, rep_data = rep_data,
-                       algorithm = algorithm)
-      }
-    } else {
-      best_models <- vector("list", length = n_tot)
-      for (x in 1:n_tot) {
-        best_models[[x]] <- fit_best_model(
-          x = x, dfgrid = dfgrid, cal_res = calibration_results,
-          n_replicates = n_replicates, rep_data = rep_data,
-          algorithm = algorithm
-        )
-        if (progress_bar) {
-          utils::setTxtProgressBar(pb, x)
+        ncores <- max(1L, parallel::detectCores() - 1L, na.rm = TRUE)
+        # Check if function is running in CRAN...
+        chk <- Sys.getenv("_R_CHECK_LIMIT_CORES_", "")
+        if (nzchar(chk) && chk == "TRUE") {
+          ncores <- min(ncores, 2L)
         }
       }
+
+      cl_rep <- parallel::makeCluster(ncores)
+      on.exit(
+        if (!is.null(cl_rep)) parallel::stopCluster(cl_rep),
+        add = TRUE
+      )
+    } else {
+      cl_rep <- NULL
     }
 
-    # Stop the cluster
-    if (parallel) parallel::stopCluster(cl)
+
+    best_models <- pbapply::pblapply(
+      X = seq_len(n_tot),
+      FUN = fit_best_model,
+      dfgrid = dfgrid,
+      cal_res = calibration_results,
+      n_replicates = n_replicates,
+      rep_data = rep_data,
+      algorithm = algorithm,
+      cl = cl_rep
+    )
+
+    if (!is.null(cl_rep)) {
+      parallel::stopCluster(cl_rep)
+      cl_rep <- NULL
+    }
+
 
     # Split models by their respective IDs
     best_models <- split(best_models, dfgrid$models)
@@ -229,60 +228,34 @@ fit_selected <- function(calibration_results,
   n_models <- length(m_ids)
   dfgrid <- expand.grid(models = m_ids, replicates = 1)
 
-  # Adjust parallelization for full models
-  if (n_models == 1 & parallel) {
-    parallel <- FALSE
-  }
+  parallel_full <- parallel && n_models > 1
 
-  # Progress bar setup for full models
-  if (progress_bar) {
-    pb <- utils::txtProgressBar(0, n_models, style = 3)
-    progress <- function(n) utils::setTxtProgressBar(pb, n)
-  }
-
-  # Parallel cluster setup for full models
-  if (parallel) {
+  if (parallel_full) {
+    # Parallelization setup
     if (is.null(ncores)) {
-      ncores <- max(1, parallel::detectCores() - 1)
+      ncores <- max(1L, parallel::detectCores() - 1L, na.rm = TRUE)
+      # Check if function is running in CRAN...
+      chk <- Sys.getenv("_R_CHECK_LIMIT_CORES_", "")
+      if (nzchar(chk) && chk == "TRUE") {
+        ncores <- min(ncores, 2L)
+      }
     }
-    if (n_models < ncores & parallel) {
-      ncores <- n_models
-    }
-    cl <- parallel::makeCluster(ncores)
-    doSNOW::registerDoSNOW(cl)
 
-    opts <- if (progress_bar) {
-      list(progress = progress)
-    } else {
-      NULL
-    }
-  }
-
-  # Fit the full models (either in parallel or sequentially)
-  if (parallel) {
-    full_models <- foreach::foreach(x = 1:n_models,
-                                    .packages = c("glmnet", "enmpa"),
-                                    .options.snow = opts
-    ) %dopar% {
-      fit_best_model(x = x, dfgrid = dfgrid, cal_res = calibration_results,
-                     n_replicates = 1, rep_data = rep_data,
-                     algorithm = algorithm)
-    }
+    cl_full <- parallel::makeCluster(ncores)
+    on.exit(parallel::stopCluster(cl_full), add = TRUE)
   } else {
-    full_models <- vector("list", length = n_models)
-    for (x in 1:n_models) {
-      full_models[[x]] <- fit_best_model(
-        x = x, dfgrid = dfgrid, cal_res = calibration_results,
-        n_replicates = 1, rep_data = rep_data, algorithm = algorithm
-      )
-      if (progress_bar) utils::setTxtProgressBar(pb, x)
-    }
+    cl_full <- NULL
   }
 
-  # Stop the cluster for full models
-  if (parallel) {
-    parallel::stopCluster(cl)
-  }
+  # Fit the full models
+  full_models <- pbapply::pblapply(
+    X = seq_len(n_models),
+    FUN = fit_best_model,
+    dfgrid = dfgrid, cal_res = calibration_results,
+    n_replicates = 1, rep_data = NULL,
+    algorithm = algorithm,
+    cl = cl_full
+  )
 
   # Assign names to full models
   names(full_models) <- paste0("Model_", m_ids)
@@ -292,10 +265,38 @@ fit_selected <- function(calibration_results,
     best_models[[i]]$Full_model <- full_models[[i]]
   }
 
+  # Warn if any fitted glmnet_mx model has zero non-zero coefficients
+  if (algorithm == "maxnet") {
+    n_zero_rep <- 0L
+    n_zero_full <- 0L
+    for (m_list in best_models) {
+      for (slot_nm in names(m_list)) {
+        m_obj <- m_list[[slot_nm]]
+        if (inherits(m_obj, "glmnet_mx") && length(m_obj$betas) == 0L) {
+          if (slot_nm == "Full_model") {
+            n_zero_full <- n_zero_full + 1L
+          } else {
+            n_zero_rep <- n_zero_rep + 1L
+          }
+        }
+      }
+    }
+    if (n_zero_rep > 0L || n_zero_full > 0L) {
+      warning(
+        "Found ", n_zero_rep, " replicate(s) and ", n_zero_full,
+        " full model(s) with zero for all coefficients.\n",
+        "These models will produce flat predictions",
+        "(no geographic variability).",
+        call. = FALSE
+      )
+    }
+  }
+
 
   # Compute thresholds for predictions
   occ <- calibration_results$calibration_data[
-    calibration_results$calibration_data$pr_bg == 1, -1, drop = FALSE]
+    calibration_results$calibration_data$pr_bg == 1, -1, drop = FALSE
+  ]
 
   # Predictions and consensus for occurrences
   p_occ <- lapply(names(best_models), function(x) {
@@ -305,18 +306,20 @@ fit_selected <- function(calibration_results,
     }
 
     if (algorithm == "maxnet") {
-      p_r <- sapply(m_x, function(i) predict.glmnet_mx(object = i,
-                                                       newdata = occ,
-                                                       type = type))
+      p_r <- sapply(m_x, function(i) {
+        predict.glmnet_mx(object = i, newdata = occ, type = type)
+      })
     } else if (algorithm == "glm") {
-      p_r <- sapply(m_x, function(i) suppressWarnings(
-        as.numeric(predict_glm_mx(model = i, newdata = occ, type = type))
-        ))
+      p_r <- sapply(m_x, function(i) {
+        suppressWarnings(
+          as.numeric(predict_glm_mx(model = i, newdata = occ, type = type))
+        )
+      })
     }
 
     if (n_replicates > 1) {
       p_mean <- apply(p_r, 1, mean, na.rm = TRUE)
-      p_median <- apply(p_r, 1, median, na.rm = TRUE)
+      p_median <- apply(p_r, 1, stats::median, na.rm = TRUE)
 
       list(mean = p_mean, median = p_median, rep = p_r)
     } else {
@@ -341,12 +344,12 @@ fit_selected <- function(calibration_results,
       mean_consensus <- apply(sapply(p_occ, function(x) x$mean), 1,
                               mean, na.rm = TRUE)
       median_consensus <- apply(do.call(cbind, lapply(p_occ, `[[`, "rep")), 1,
-                                median, na.rm = TRUE)
+                                stats::median, na.rm = TRUE)
     } else {
       mean_consensus <- apply(sapply(p_occ, function(x) x$Full_model), 1,
                               mean, na.rm = TRUE)
       median_consensus <- apply(sapply(p_occ, function(x) x$Full_model), 1,
-                                median, na.rm = TRUE)
+                                stats::median, na.rm = TRUE)
     }
   }
 

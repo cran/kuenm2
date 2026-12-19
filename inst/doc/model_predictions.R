@@ -2,8 +2,9 @@
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
-  fig.width = 7,
-  fig.height = 6
+  fig.width = 6.5, 
+  fig.height = 4.2, 
+  dpi = 70
 )
 
 ## ----results='hide', message=FALSE, warning=FALSE-----------------------------
@@ -28,9 +29,12 @@ data("fitted_model_maxnet", package = "kuenm2")
 fitted_model_maxnet
 
 ## ----import glm calib, warning=FALSE------------------------------------------
-# Import fitted_model_glm
-data("fitted_model_glm", package = "kuenm2")
+# Get calib_results_glm
+data(calib_results_glm, package = "kuenm2")
 
+# Fit models
+fitted_model_glm <- fit_selected(calibration_results = calib_results_glm,
+                                 n_replicates = 4)
 # Print fitted models
 fitted_model_glm
 
@@ -60,11 +64,11 @@ names(p_maxnet)
 terra::plot(p_maxnet$General_consensus)
 
 ## ----plot models maxnet-------------------------------------------------------
-# Predictions for each replicate from model 192
-terra::plot(p_maxnet$Model_192$Replicates)
+# Predictions for each replicate from model 1
+terra::plot(p_maxnet$Model_1$Replicates)
 
-# Consensus across each replicate from model 192
-terra::plot(p_maxnet$Model_192$Model_consensus)
+# Consensus across each replicate from model 1
+terra::plot(p_maxnet$Model_1$Model_consensus)
 
 ## ----compare, fig.width = 7, fig.height = 4-----------------------------------
 # Predict glm 
@@ -77,7 +81,7 @@ names(p_glm)
 # Compare general consensus (mean) between maxnet and glm
 par(mfrow = c(1, 2))  # Set grid to plot
 terra::plot(p_maxnet$General_consensus$mean, main = "Maxnet")
-terra::plot(p_glm$General_consensus, main = "GLM")
+terra::plot(p_glm$General_consensus$mean, main = "GLM")
 
 
 ## ----var to df----------------------------------------------------------------
@@ -90,14 +94,42 @@ p_df <- predict_selected(models = fitted_model_maxnet,
                          progress_bar = FALSE) 
 
 ## ----predict df results-------------------------------------------------------
-# Results by replicate of the model 192
-head(p_df$Model_192$Replicates)
+# Results by replicate of the model 1
+head(p_df$Model_1$Replicates)
 
-# Consensus across replicates of the model 192
-head(p_df$Model_192$Model_consensus)
+# Consensus across replicates of the model 1
+head(p_df$Model_1$Model_consensus)
 
-# General consensus across all models
+# General consensus across all replicates of all models
 head(p_df$General_consensus)
+
+## -----------------------------------------------------------------------------
+# Compute general consensus across all replicates (default behavior)
+p_across_replicates <- predict_selected(models = fitted_model_maxnet,
+                                        new_variables = var,
+                                        consensus_general_across = "replicates",
+                                        progress_bar = FALSE)
+
+# Compute general consensus across model-level summaries
+p_across_models <- predict_selected(models = fitted_model_maxnet,
+                                    new_variables = var,
+                                    consensus_general_across = "models",
+                                    progress_bar = FALSE)
+
+# Compute pairwise differences for each consensus metric (replicates minus models)
+p_difference <- lapply(names(p_across_models$General_consensus), function(x) {
+  rx <- c(p_across_replicates$General_consensus[[x]],
+          p_across_models$General_consensus[[x]])
+  terra::diff(rx)
+})
+
+# Combine into a single SpatRaster and plot differences across metrics
+p_difference <- terra::rast(p_difference)
+terra::plot(p_difference,
+            main = paste("Difference:",
+                         names(p_across_models$General_consensus)))
+
+
 
 ## ----output types-------------------------------------------------------------
 p_cloglog <- predict_selected(models = fitted_model_maxnet, new_variables = var, 
@@ -119,27 +151,40 @@ terra::plot(p_cumulative$General_consensus$mean, main = "Cumulative",
             zlim = c(0, 1))
 terra::plot(p_raw$General_consensus$mean, main = "Raw", zlim = c(0, 1))
 
-## ----response bio_7-----------------------------------------------------------
-response_curve(models = fitted_model_maxnet, variable = "bio_7", 
+## ----response bio_1-----------------------------------------------------------
+response_curve(models = fitted_model_maxnet, variable = "bio_1", 
                extrapolation_factor = 1)
 
 ## ----check lower and upper limits---------------------------------------------
-range(fitted_model_maxnet$calibration_data$bio_7)
+range(fitted_model_maxnet$calibration_data$bio_1)
 
 ## ----create scenario, fig.width = 7, fig.height = 4---------------------------
-# From bio_7, reduce values
-new_bio7 <- var$bio_7 - 3
+# From bio_1, reduce values
+new_bio1 <- var$bio_1 - 5
 
 # Create new scenario
 new_var <- var
 
-# Replace bio_7 with new_bio7 in this scenario
-new_var$bio_7 <- new_bio7
+# Replace bio_1 with new_bio1 in this scenario
+new_var$bio_1 <- new_bio1
 
 # Plot the differences
 par(mfrow = c(1, 2))
-terra::plot(var$bio_7, main = "Original bio_7", range = c(5, 25))
-terra::plot(new_var$bio_7, main = "New bio_7", range = c(5, 25))
+brks <- seq(8, 26, by = 2)
+
+terra::plot(
+  var$bio_1,
+  main = "Original bio_1",
+  type = "interval",
+  breaks = brks
+)
+
+terra::plot(
+  new_var$bio_1,
+  main = "New bio_1",
+  type = "interval",
+  breaks = brks
+)
 
 ## -----------------------------------------------------------------------------
 # Predict to hypothetical scenario with free extrapolation
@@ -166,7 +211,7 @@ terra::plot(p_free_extrapolation$General_consensus$mean,
 terra::plot(p_clamping$General_consensus$mean, main = "Clamping",
              zlim = c(0, 1))
 terra::plot(p_difference, main = "Difference")
-terra::plot(new_bio7, main = "Hypothetical bio_7", type = "interval")
+terra::plot(new_bio1, main = "Hypothetical bio_1", type = "interval")
 
 ## ----no extrapolation---------------------------------------------------------
 # Predict to hypothetical scenario with no extrapolation
@@ -183,7 +228,7 @@ terra::plot(p_clamping$General_consensus$mean, main = "Clamping",
             zlim = c(0, 1))
 terra::plot(p_no_extrapolation$General_consensus$mean, main = "No extrapolation",
             zlim = c(0, 1))
-terra::plot(new_bio7, main = "Hypothetical bio_7", type = "interval")
+terra::plot(new_bio1, main = "Hypothetical bio_1", type = "interval")
 
 ## ----omission error-----------------------------------------------------------
 # Get omission error used to select models and calculate the thesholds
@@ -207,7 +252,7 @@ thr_mean_glm <- fitted_model_glm$thresholds$consensus$mean  # glm
 
 # Binarize models
 mean_maxnet_bin <- (p_maxnet$General_consensus$mean >= thr_mean_maxnet) * 1
-mean_glm_bin <- (p_glm$General_consensus >= thr_mean_glm) * 1
+mean_glm_bin <- (p_glm$General_consensus$mean >= thr_mean_glm) * 1
 
 # Compare results
 par(mfrow = c(1, 2))  # Set grid to plot
@@ -235,9 +280,6 @@ par(original_par)
 future_var <- terra::rast(system.file("extdata",
                                       "wc2.1_10m_bioc_ACCESS-CM2_ssp585_2081-2100.tif",
                                       package = "kuenm2"))
-
-# Plot future layers
-terra::plot(future_var)
 
 ## -----------------------------------------------------------------------------
 # renaming layers to match names of variables used to fit the model

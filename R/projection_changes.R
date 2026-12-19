@@ -105,8 +105,7 @@
 #'
 #' @export
 #'
-#' @importFrom
-#' terra rast resample writeRaster unique nlyr mean app compareGeom
+#' @importFrom terra rast unique mean compareGeom
 #'
 #' @seealso
 #' [organize_future_worldclim()], [prepare_projection()], [project_selected()]
@@ -347,6 +346,7 @@
 
 
   ####Identify changes by scenario####
+  res_by_gcm <- NULL
   if (by_gcm | by_change) {
     # #Change values of r to compute gain and loss
     # r2 <- binarize_values(r, v = 1, new_value = 2)
